@@ -7,7 +7,11 @@ import datetime
 import json
 import logging
 
-from backend.config import SUPER_NLM_FLEET_CONCURRENCY
+from backend.config import (
+    NOTEBOOKLM_PRO_QUOTA_WEIGHT,
+    NOTEBOOKLM_STANDARD_QUOTA_WEIGHT,
+    SUPER_NLM_FLEET_CONCURRENCY,
+)
 from backend.models import AccountProfile, FleetUsageResponse, ProfileUsage, UsageWindow
 
 logger = logging.getLogger("backend.nlm_client")
@@ -53,8 +57,9 @@ async def fetch_profile_usage(profile: AccountProfile, timeout: int = 25) -> Pro
             )
             for w in windows_data
         ]
-        tier_raw = data.get("tier", profile.tier)
-        tier_label = "pro" if "PRO" in str(tier_raw).upper() else profile.tier
+        # nlm usage reports NOTEBOOKLM_TIER_PRO_CONSUMER_USER even for standard accounts;
+        # preserve configured profile.tier unless profile.tier is unset.
+        tier_label = profile.tier or ("pro" if "PRO" in str(data.get("tier", "")).upper() else "standard")
 
         return ProfileUsage(
             profile_id=profile.id,
@@ -101,16 +106,31 @@ async def fetch_fleet_usage(profiles: list[AccountProfile]) -> FleetUsageRespons
     results: list[ProfileUsage] = await asyncio.gather(*tasks)
 
     connected_count = sum(1 for r in results if r.status == "connected")
-    rolling_percents = []
+    weighted_used_sum = 0.0
+    total_weight = 0.0
+    remaining_weight = 0.0
+    pro_accounts = 0
+    standard_accounts = 0
     healthy_count = 0
     warning_count = 0
     critical_count = 0
 
     for r in results:
+        is_pro = str(r.tier).lower() == "pro"
+        weight = NOTEBOOKLM_PRO_QUOTA_WEIGHT if is_pro else NOTEBOOKLM_STANDARD_QUOTA_WEIGHT
+        if r.status == "connected":
+            if is_pro:
+                pro_accounts += 1
+            else:
+                standard_accounts += 1
+
         rolling_win = next((w for w in r.windows if w.window == "rolling"), None)
         if rolling_win:
             used = rolling_win.percent_used
-            rolling_percents.append(used)
+            if r.status == "connected":
+                weighted_used_sum += weight * used
+                total_weight += weight
+                remaining_weight += weight * max(0.0, 100.0 - used) / 100.0
             if used >= 90.0:
                 critical_count += 1
             elif used >= 70.0:
@@ -118,14 +138,20 @@ async def fetch_fleet_usage(profiles: list[AccountProfile]) -> FleetUsageRespons
             else:
                 healthy_count += 1
         elif r.status == "connected":
+            total_weight += weight
+            remaining_weight += weight
             healthy_count += 1
 
-    avg_used = sum(rolling_percents) / len(rolling_percents) if rolling_percents else 0.0
+    avg_used = (weighted_used_sum / total_weight) if total_weight > 0 else 0.0
 
     return FleetUsageResponse(
         total_accounts=len(profiles),
         connected_accounts=connected_count,
         average_rolling_used=round(avg_used, 1),
+        total_relative_capacity=round(total_weight, 1),
+        remaining_relative_capacity=round(remaining_weight, 2),
+        pro_accounts=pro_accounts,
+        standard_accounts=standard_accounts,
         healthy_count=healthy_count,
         warning_count=warning_count,
         critical_count=critical_count,

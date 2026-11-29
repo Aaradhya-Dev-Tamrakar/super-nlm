@@ -24,6 +24,9 @@ DOWNLOADS_DIR = Path.home() / "Downloads" / "Super-NLM" / "Generated"
 # NotebookLM Quotas & Capacity Limits
 NOTEBOOKLM_PRO_SOURCE_LIMIT = 300
 NOTEBOOKLM_STANDARD_SOURCE_LIMIT = 50
+# Empirical relative rolling/artifact quota weights (Pro ~4x Standard)
+NOTEBOOKLM_PRO_QUOTA_WEIGHT = 4.0
+NOTEBOOKLM_STANDARD_QUOTA_WEIGHT = 1.0
 
 # Canonical File Extension Categories
 NLM_NATIVE_DOCS = {".pdf", ".docx", ".pptx", ".txt", ".md", ".csv", ".epub"}

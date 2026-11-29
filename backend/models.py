@@ -191,6 +191,10 @@ class FleetUsageResponse(BaseModel):
     total_accounts: int = 0
     connected_accounts: int = 0
     average_rolling_used: float = 0.0
+    total_relative_capacity: float = 0.0
+    remaining_relative_capacity: float = 0.0
+    pro_accounts: int = 0
+    standard_accounts: int = 0
     healthy_count: int = 0
     warning_count: int = 0
     critical_count: int = 0

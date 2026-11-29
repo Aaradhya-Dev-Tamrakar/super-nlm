@@ -204,7 +204,11 @@ export function renderUsageModal() {
     rollingEl.textContent = `${headroom.toFixed(1)}% Headroom`;
   }
   if (rollingSubEl) {
-    rollingSubEl.textContent = `Fleet average: ${avgUsed.toFixed(1)}% used`;
+    const totalRel = Number(data.total_relative_capacity || 0);
+    const remRel = Number(data.remaining_relative_capacity || 0);
+    rollingSubEl.textContent = totalRel > 0
+      ? `${remRel.toFixed(1)} / ${totalRel.toFixed(0)}x std units · ${avgUsed.toFixed(1)}% weighted used`
+      : `Fleet average: ${avgUsed.toFixed(1)}% used`;
   }
 
   if (accountsEl) {
