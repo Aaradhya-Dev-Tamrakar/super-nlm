@@ -1,3 +1,5 @@
+<img src="frontend/logo.svg" alt="Super-NLM logo" width="96">
+
 # Super-NLM Hub 🚀
 > **Multi-Account Unified Dashboard & Parallel Agent MCP Server for Google Gemini NotebookLM**  
 > Access, search, chat, categorize, synthesize, schedule, and sync across $N$ Google accounts simultaneously.
