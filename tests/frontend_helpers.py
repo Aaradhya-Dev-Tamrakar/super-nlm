@@ -25,7 +25,7 @@ def check_all_frontend_js_syntax() -> None:
             ["node", "--input-type=module", "--check"],
             input=path.read_text(encoding="utf-8"),
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=False,
         )
         assert proc.returncode == 0, f"Syntax error in {path}: {proc.stderr or proc.stdout}"
@@ -35,7 +35,7 @@ def check_all_frontend_js_syntax() -> None:
         proc = subprocess.run(
             ["node", "--check", str(fleet_js)],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
             check=False,
         )
         assert proc.returncode == 0, f"Syntax error in {fleet_js}: {proc.stderr or proc.stdout}"
