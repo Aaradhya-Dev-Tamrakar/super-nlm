@@ -1,12 +1,12 @@
 <img src="frontend/logo.svg" alt="Super-NLM logo" width="96">
 
-# Super-NLM Hub 🚀
+# Super-NLM Hub 
 > **Multi-Account Unified Dashboard & Parallel Agent MCP Server for Google Gemini NotebookLM**  
 > Access, search, chat, categorize, synthesize, schedule, and sync across $N$ Google accounts simultaneously.
 
 ---
 
-## 🌟 Key Features
+##  Key Features
 
 - **$N$-Account Architecture:** Add, edit, test, and delete an arbitrary number of Google accounts (Personal, Work, College, School, Business, etc.) with per-profile display labels, badge colors, and tier designations.
 - **Editable Profile Customization:** Modify display labels, Google emails, account tiers (`Standard` vs. `Pro AI`), and custom badge colors (palette swatches or hex) without re-authenticating.
@@ -26,7 +26,7 @@
 
 ---
 
-## 🤖 Super-NLM MCP Server (Account Rotation for Parallel Agents)
+##  Super-NLM MCP Server (Account Rotation for Parallel Agents)
 
 Super-NLM includes a built-in MCP server (`super-nlm-mcp`) designed specifically for parallel agent orchestration. When multiple AI agents query notebooks concurrently, single-account quotas are quickly exhausted. Super-NLM distributes queries evenly across all your configured Google accounts and handles rate limits automatically.
 
@@ -141,7 +141,7 @@ Or run directly from the terminal via the installed console script:
 
 ---
 
-## 🛠️ Quick Start
+##  Quick Start
 
 ### Verify the project
 
@@ -168,7 +168,7 @@ This starts the backend on `http://127.0.0.1:8000` (automatically increments por
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## ⌨ Keyboard Shortcuts
 
 Press `?` anywhere in the app to view the interactive shortcut reference dialog:
 
@@ -185,7 +185,7 @@ Press `?` anywhere in the app to view the interactive shortcut reference dialog:
 
 ---
 
-## 🌍 Access From Anywhere (Phone, Tablet, Laptop)
+##  Access From Anywhere (Phone, Tablet, Laptop)
 
 You don't have to keep this restricted to your local desk. Choose between two remote access methods:
 
@@ -210,7 +210,7 @@ You don't have to keep this restricted to your local desk. Choose between two re
 
 ---
 
-## ☁️ 24/7 Hosting on Google Cloud Run ($0 / Free)
+##  24/7 Hosting on Google Cloud Run ($0 / Free)
 
 If you don't want to keep your PC powered on, deploy Super-NLM directly to **Google Cloud Run**:
 * **Cost:** $0 (fits entirely within Google Cloud's permanent free tier of 2M requests/month).
@@ -224,7 +224,7 @@ If you don't want to keep your PC powered on, deploy Super-NLM directly to **Goo
 
 ---
 
-## 🔄 Repository Synchronization (`sync.ps1` & `sync.bat`)
+##  Repository Synchronization (`sync.ps1` & `sync.bat`)
 
 Super-NLM includes a specialized automation engine for Git synchronization, secret protection, and conventional commits:
 
@@ -267,7 +267,7 @@ Super-NLM includes a specialized automation engine for Git synchronization, secr
 
 ---
 
-## 👥 Managing Multiple Accounts
+##  Managing Multiple Accounts
 
 1. Click **Accounts** (`a`) in the top navigation.
 2. Under **Connected Google Accounts**:
@@ -286,7 +286,7 @@ Super-NLM includes a specialized automation engine for Git synchronization, secr
 
 ---
 
-## 📊 Usage & Quota Monitoring
+##  Usage & Quota Monitoring
 
 Super-NLM exposes a live fleet usage dashboard via REST API:
 
@@ -302,7 +302,7 @@ Each account reports:
 
 ---
 
-## 📅 Batch Studio Scheduler
+##  Batch Studio Scheduler
 
 Queue and execute heavy **NotebookLM Studio** artifact generations autonomously:
 
@@ -328,7 +328,7 @@ Queue and execute heavy **NotebookLM Studio** artifact generations autonomously:
 
 ---
 
-## 📁 Architecture
+##  Architecture
 
 ### MCP Server (`mcp_server/`)
 | File | Description |
