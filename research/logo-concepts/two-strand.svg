@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Two-strand version of logo.svg; bars sit on whole pixels so it stays sharp at 16px -->
+  <g fill="none" stroke-width="2" stroke-linecap="round">
+    <path d="M13 2H6A3 3 0 0 0 6 8H10A3 3 0 0 1 10 14H3" stroke="#1a62dc"/>
+    <path d="M13 5H6A1.5 1.5 0 0 0 6 8H10A1.5 1.5 0 0 1 10 11H3" stroke="#4c8df6"/>
+  </g>
+</svg>
