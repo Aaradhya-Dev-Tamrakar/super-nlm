@@ -5,6 +5,7 @@ Explored on 2026-12-15. The chosen logo is the Fanned S in [`frontend/logo.svg`]
 | Concept | Idea | Why it was not chosen |
 |---|---|---|
 | <img src="route.svg" width="72" alt="Route"><br>[Route](route.svg) | Notebook with account tabs; the S is a path between two nodes | First version, replaced by the Fanned S |
+| <img src="two-strand.svg" width="72" alt="Two-strand S"><br>[Two-strand S](two-strand.svg) | The Fanned S with two strands, drawn on a 16 px grid for the browser tab | Sharper at 16 px, but the three-strand logo was preferred |
 | <img src="open-book.svg" width="72" alt="Open book"><br>[Open book](open-book.svg) | Four accounts bound as pages of one book | Strong runner-up, but says little about routing |
 | <img src="power-of-n.svg" width="72" alt="To the power of N"><br>[To the power of N](power-of-n.svg) | "Super" as in superscript: a small raised notebook | A letter N on a tile is a common look |
 | <img src="pinwheel.svg" width="72" alt="Pinwheel"><br>[Pinwheel](pinwheel.svg) | Four notebooks taking turns, one active | Reads as abstract blocks when small |
