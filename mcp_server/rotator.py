@@ -465,6 +465,8 @@ class AccountRotator:
                 })
             })
 
+        from backend.nlm.worker import get_nlm_worker
+
         return {
             "fleet_status": "optimal" if healthy_count == len(profiles) else "degraded" if healthy_count > 0 else "offline",
             "total_nodes": len(profiles),
@@ -472,6 +474,7 @@ class AccountRotator:
             "cooling_down_nodes": sum(1 for r in health_results if r["status"] == "cooling_down"),
             "auth_expired_nodes": sum(1 for r in health_results if r["status"] == "auth_expired"),
             "total_inflight_queries": sum(self._inflight.values()),
+            "worker": get_nlm_worker().get_stats(),
             "profiles": health_results
         }
 

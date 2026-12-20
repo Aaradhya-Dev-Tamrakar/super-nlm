@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import uuid
+from collections import deque
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,8 @@ class NlmWorkerClient:
         self._write_lock = threading.Lock()
         self._proc: subprocess.Popen[str] | None = None
         self._reader_thread: threading.Thread | None = None
+        self._stderr_thread: threading.Thread | None = None
+        self._stderr_tail: deque[str] = deque(maxlen=50)
         self._pending: dict[str, tuple[asyncio.AbstractEventLoop, asyncio.Future[Any]]] = {}
         self._started_at: float | None = None
         self._restarts = 0
@@ -102,6 +105,21 @@ class NlmWorkerClient:
         finally:
             self._fail_all_pending(NlmWorkerError("NLM worker process exited unexpectedly"))
 
+    def _stderr_reader_loop(self, proc: subprocess.Popen[str]) -> None:
+        stderr = proc.stderr
+        try:
+            if stderr is None:
+                return
+            for line in stderr:
+                stripped = line.rstrip()
+                if not stripped:
+                    continue
+                with self._lock:
+                    self._stderr_tail.append(stripped)
+                logger.debug("nlm-worker stderr: %s", stripped[:400])
+        except Exception as exc:
+            logger.debug("NLM worker stderr reader exited with error: %s", exc)
+
     def _ensure_started(self) -> subprocess.Popen[str]:
         with self._lock:
             if self._proc is not None and self._proc.poll() is None:
@@ -144,6 +162,13 @@ class NlmWorkerClient:
                 name="nlm-worker-reader",
             )
             self._reader_thread.start()
+            self._stderr_thread = threading.Thread(
+                target=self._stderr_reader_loop,
+                args=(proc,),
+                daemon=True,
+                name="nlm-worker-stderr",
+            )
+            self._stderr_thread.start()
             return proc
 
     def shutdown(self) -> None:
@@ -198,6 +223,7 @@ class NlmWorkerClient:
                 "inflight": len(self._pending),
                 "total_calls": self._total_calls,
                 "total_errors": self._total_errors,
+                "recent_stderr": list(self._stderr_tail)[-10:],
                 "ops": ops,
             }
 

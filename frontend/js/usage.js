@@ -32,10 +32,76 @@ export function formatResetCountdown(isoDate) {
 
 export async function openUsageLimitsModal() {
   openModal('modal-usage');
+  bindWorkerControls();
+  loadWorkerStatus();
   if (!state.fleetUsage || (Date.now() - (state.fleetUsageTimestamp || 0) > 45000)) {
     await loadFleetUsage(false);
   } else {
     renderUsageModal();
+  }
+}
+
+function bindWorkerControls() {
+  const btn = document.getElementById('btn-restart-worker');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', handleRestartWorker);
+  }
+}
+
+function formatUptime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  if (s >= 3600) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+  if (s >= 60) return `${Math.floor(s / 60)}m ${s % 60}s`;
+  return `${s}s`;
+}
+
+export async function loadWorkerStatus() {
+  const dot = document.getElementById('worker-status-dot');
+  const summary = document.getElementById('worker-status-summary');
+  if (!summary) return;
+  try {
+    const res = await apiFetch('/api/fleet/worker');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const w = await res.json();
+    if (dot) {
+      dot.className = w.running
+        ? 'w-2 h-2 rounded-full bg-[var(--google-green)] shrink-0'
+        : w.enabled
+          ? 'w-2 h-2 rounded-full bg-[var(--google-yellow)] shrink-0'
+          : 'w-2 h-2 rounded-full bg-[var(--m3-on-surface-subtle)] shrink-0';
+    }
+    if (w.running) {
+      const clients = typeof w.cached_client_count === 'number' ? w.cached_client_count : 0;
+      summary.textContent = `PID ${w.pid} • up ${formatUptime(w.uptime_sec)} • ${w.total_calls || 0} calls (${w.total_errors || 0} err) • ${clients} pooled`;
+    } else if (w.enabled) {
+      summary.textContent = `Idle (auto-starts on demand) • ${w.total_calls || 0} calls`;
+    } else {
+      summary.textContent = 'Disabled (CLI fallback active)';
+    }
+  } catch (err) {
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-[var(--google-red)] shrink-0';
+    summary.textContent = `Status unavailable (${err.message})`;
+  }
+}
+
+export async function handleRestartWorker() {
+  const btn = document.getElementById('btn-restart-worker');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await apiFetch('/api/fleet/worker/restart', { method: 'POST' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.restarted) {
+      showToast('Warm worker restarted', 'success');
+    } else {
+      showToast(data.reason || 'Worker restart skipped', 'info');
+    }
+    await loadWorkerStatus();
+  } catch (err) {
+    showToast('Failed to restart worker: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -62,6 +128,7 @@ export async function loadFleetUsage(forceRefresh = false) {
     state.fleetUsageTimestamp = Date.now();
     renderUsageModal();
     renderSidebarFleetQuota();
+    loadWorkerStatus();
     if (forceRefresh) {
       showToast('Fleet quota & plan limits refreshed', 'success');
     }

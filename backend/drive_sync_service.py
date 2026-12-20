@@ -27,6 +27,8 @@ from backend.models import (
     FolderStatusResponse,
     FolderSyncResponse,
 )
+from backend.nlm import process as _process
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker
 from backend.nlm_client import run_nlm_cmd
 from backend.storage import (
     get_cached_notebooks,
@@ -324,7 +326,19 @@ class DriveSyncService:
             return False
 
     async def get_notebook_sources(self, notebook_id: str, profile_id: str = "default") -> list[dict[str, Any]]:
-        """Fetches current sources from NotebookLM."""
+        """Fetches current sources from NotebookLM using warm worker first with CLI fallback."""
+        if run_nlm_cmd is _process.run_nlm_cmd and get_nlm_worker().is_available():
+            try:
+                data = await get_nlm_worker().call(
+                    "source_list",
+                    {"profile_id": profile_id, "notebook_id": notebook_id},
+                    timeout=45.0,
+                )
+                if isinstance(data, list):
+                    return data
+            except NlmWorkerError as exc:
+                logger.debug("Worker source_list failed for '%s', falling back to CLI: %s", notebook_id, exc)
+
         res = await run_nlm_cmd(["source", "list", notebook_id, "--profile", profile_id, "--json"], timeout=45)
         if res.get("success") and res.get("stdout"):
             try:
