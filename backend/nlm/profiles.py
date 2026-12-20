@@ -17,6 +17,8 @@ from typing import Any
 import backend.config as _config
 from backend.config import NLM_EXECUTABLE, SUPER_NLM_FLEET_CONCURRENCY
 from backend.models import AccountProfile, Notebook
+from backend.nlm import process as _process
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker
 
 logger = logging.getLogger("backend.nlm_client")
 
@@ -83,12 +85,26 @@ def _facade():
     return facade
 
 
+def _should_use_worker(facade) -> bool:
+    return facade.run_nlm_cmd is _process.run_nlm_cmd and get_nlm_worker().is_available()
+
+
 async def get_cli_profiles() -> dict[str, str]:
     """
-    Parses 'nlm login profile list' to discover known CLI profiles and associated emails.
+    Discover known CLI profiles and associated emails.
+    Uses the persistent notebooklm_tools worker when available, falling back to 'nlm login profile list'.
     Returns a dict of {profile_id: email}.
     """
-    res = await _facade().run_nlm_cmd(["login", "profile", "list"], timeout=15)
+    facade = _facade()
+    if _should_use_worker(facade):
+        try:
+            result = await get_nlm_worker().call("list_profiles", timeout=15.0)
+            if isinstance(result, dict):
+                return {str(k): str(v or "") for k, v in result.items()}
+        except NlmWorkerError as exc:
+            logger.debug("Worker list_profiles failed, falling back to CLI: %s", exc)
+
+    res = await facade.run_nlm_cmd(["login", "profile", "list"], timeout=15)
     profiles = {}
     if res["success"]:
         for raw_line in res["stdout"].splitlines():
@@ -105,7 +121,33 @@ async def fetch_notebooks_for_profile(profile: AccountProfile, retries: int = 1)
     """
     Fetches all notebooks for a given profile with error resilience and transient retry.
     """
-    res = await _facade().run_nlm_cmd(["notebook", "list", "--profile", profile.id, "--json"], timeout=45)
+    facade = _facade()
+    if _should_use_worker(facade):
+        try:
+            data = await get_nlm_worker().call(
+                "list_notebooks",
+                {"profile_id": profile.id},
+                timeout=45.0,
+            )
+            if isinstance(data, list):
+                return [
+                    Notebook(
+                        id=item.get("id", ""),
+                        title=item.get("title") or "Untitled Notebook",
+                        source_count=item.get("source_count", 0),
+                        updated_at=item.get("updated_at"),
+                        profileId=profile.id,
+                        profileName=profile.displayName,
+                        profileEmail=profile.email,
+                        tier=profile.tier,
+                        color=profile.color,
+                    )
+                    for item in data
+                ]
+        except NlmWorkerError as exc:
+            logger.debug("Worker list_notebooks failed for '%s', falling back to CLI: %s", profile.id, exc)
+
+    res = await facade.run_nlm_cmd(["notebook", "list", "--profile", profile.id, "--json"], timeout=45)
     if not res["success"] and retries > 0:
         logger.info(f"Retrying notebook fetch for profile '{profile.id}' in 1.5s...")
         await asyncio.sleep(1.5)
@@ -215,10 +257,58 @@ async def fetch_all_notebooks_concurrently(
 
 async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) -> dict[str, Any]:
     """
-    Probes authentication status for a single profile using 'nlm login --check -p <id>'.
+    Probes authentication status for a single profile.
+    Uses the persistent notebooklm_tools worker when available, falling back to 'nlm login --check -p <id>'.
     Updates profile status and returns diagnosis.
     """
-    res = await _facade().run_nlm_cmd(["login", "--check", "-p", profile.id], timeout=timeout)
+    facade = _facade()
+    if _should_use_worker(facade):
+        try:
+            worker_res = await get_nlm_worker().call(
+                "check_auth",
+                {"profile_id": profile.id, "timeout": float(timeout)},
+                timeout=float(timeout) + 5.0,
+            )
+            now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            profile.lastAuthCheck = now_iso
+            if worker_res.get("valid"):
+                profile.status = "connected"
+                profile.lastError = None
+                mirror_nlm_auth_to_repo(profile.id)
+                parsed_email = str(worker_res.get("email") or "").strip()
+                if parsed_email and "@" in parsed_email:
+                    profile.email = parsed_email
+                return {
+                    "profile_id": profile.id,
+                    "status": "connected",
+                    "is_valid": True,
+                    "message": "Authentication is valid",
+                    "details": str(worker_res.get("details") or "valid"),
+                }
+            err_msg = str(worker_res.get("reason") or "Authentication session expired or missing cookies")
+            if worker_res.get("missing_profile") or _is_missing_profile_error(err_msg):
+                profile.status = "not_logged_in"
+                profile.lastError = None
+                return {
+                    "profile_id": profile.id,
+                    "status": "not_logged_in",
+                    "is_valid": False,
+                    "message": "Account has not been signed in yet",
+                    "details": err_msg,
+                }
+            profile.status = "expired"
+            profile.lastError = err_msg
+            return {
+                "profile_id": profile.id,
+                "status": "expired",
+                "is_valid": False,
+                "message": "Authentication expired or relogin required",
+                "details": err_msg,
+            }
+        except NlmWorkerError as exc:
+            logger.debug("Worker check_auth failed for '%s', falling back to CLI: %s", profile.id, exc)
+
+    res = await facade.run_nlm_cmd(["login", "--check", "-p", profile.id], timeout=timeout)
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     profile.lastAuthCheck = now_iso
 
