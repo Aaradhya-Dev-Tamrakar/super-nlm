@@ -236,6 +236,32 @@ async def get_fleet_metrics(_auth: bool = Depends(verify_api_access)):
     }
 
 
+@router.get("/api/fleet/worker")
+async def get_fleet_worker_stats(_auth: bool = Depends(verify_api_access)):
+    """Returns persistent notebooklm_tools worker status, per-op latencies, and cached clients."""
+    from backend.nlm.worker import NlmWorkerError, get_nlm_worker
+
+    worker = get_nlm_worker()
+    stats = worker.get_stats()
+    if stats.get("running"):
+        try:
+            remote = await worker.call("worker_stats", timeout=5.0)
+            if isinstance(remote, dict):
+                stats["cached_clients"] = remote.get("cached_clients", [])
+                stats["cached_client_count"] = remote.get("cached_client_count", 0)
+        except NlmWorkerError as exc:
+            stats["remote_stats_error"] = str(exc)
+    return stats
+
+
+@router.post("/api/fleet/worker/restart")
+async def restart_fleet_worker(_auth: bool = Depends(verify_api_access)):
+    """Gracefully shuts down and restarts the persistent notebooklm_tools worker."""
+    from backend.nlm.worker import get_nlm_worker
+
+    return await get_nlm_worker().restart()
+
+
 @router.post("/api/query/rotated")
 async def ask_notebook_rotated(
     notebook_id: str = Query(..., description="Target notebook UUID"),

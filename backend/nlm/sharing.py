@@ -160,6 +160,79 @@ def _facade():
     return facade
 
 
+async def _fetch_share_status_raw(facade, notebook_id: str, profile_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Return (parsed_status, error_status_res) using warm worker first with CLI fallback."""
+    if should_use_worker(facade):
+        try:
+            data = await get_nlm_worker().call(
+                "share_status",
+                {"profile_id": profile_id, "notebook_id": notebook_id},
+                timeout=20.0,
+            )
+            if isinstance(data, dict) and isinstance(data.get("collaborators"), list):
+                return data, None
+            return None, {
+                "success": False,
+                "returncode": 0,
+                "stdout": json.dumps(data) if data is not None else "",
+                "stderr": "Invalid sharing-status response: Missing collaborators list",
+            }
+        except NlmWorkerError as exc:
+            logger.debug("Worker share_status failed for '%s', falling back to CLI: %s", notebook_id, exc)
+
+    status_res = await facade.run_nlm_cmd(
+        ["share", "status", notebook_id, "--profile", profile_id, "--json"],
+        timeout=20,
+    )
+    if not status_res.get("success"):
+        return None, status_res
+    try:
+        data = json.loads(status_res["stdout"])
+        if not isinstance(data, dict) or not isinstance(data.get("collaborators"), list):
+            raise TypeError("Missing collaborators list")
+        return data, None
+    except (ValueError, TypeError, AttributeError) as err:
+        return None, {**status_res, "_parse_error": str(err)}
+
+
+async def _invite_collaborator_raw(facade, notebook_id: str, owner_profile_id: str, email: str, role: str = "editor") -> dict[str, Any]:
+    """Invite collaborator using warm worker first with CLI fallback."""
+    if should_use_worker(facade):
+        try:
+            invited = await get_nlm_worker().call(
+                "share_invite",
+                {
+                    "profile_id": owner_profile_id,
+                    "notebook_id": notebook_id,
+                    "email": email,
+                    "role": role,
+                },
+                timeout=25.0,
+            )
+            return {
+                "success": bool(invited),
+                "returncode": 0 if invited else 1,
+                "stdout": "",
+                "stderr": "" if invited else "Worker add_collaborator returned False",
+            }
+        except NlmWorkerError as exc:
+            logger.debug("Worker share_invite failed for '%s', falling back to CLI: %s", notebook_id, exc)
+
+    return await facade.run_nlm_cmd(
+        [
+            "share",
+            "invite",
+            notebook_id,
+            email,
+            "--role",
+            role,
+            "--profile",
+            owner_profile_id,
+        ],
+        timeout=25,
+    )
+
+
 async def ensure_notebook_shared(notebook_id: str, source_profile_id: str, target_email: str) -> bool:
     """
     Checks if target_email is already a collaborator on notebook_id via source_profile_id.
@@ -170,99 +243,34 @@ async def ensure_notebook_shared(notebook_id: str, source_profile_id: str, targe
     from backend.studio_service import StudioCommandError, diagnostic
 
     facade = _facade()
-    if should_use_worker(facade):
-        try:
-            data = await get_nlm_worker().call(
-                "share_status",
-                {"profile_id": source_profile_id, "notebook_id": notebook_id},
-                timeout=20.0,
+    data, status_err = await _fetch_share_status_raw(facade, notebook_id, source_profile_id)
+    if data is None:
+        assert status_err is not None
+        if "_parse_error" in status_err:
+            raise StudioCommandError(
+                {
+                    **diagnostic(status_err, "sharing_status", notebook_id, source_profile_id),
+                    "message": f"Invalid sharing-status response: {status_err['_parse_error']}",
+                }
             )
-            if not isinstance(data, dict) or not isinstance(data.get("collaborators"), list):
+        raise StudioCommandError(diagnostic(status_err, "sharing_status", notebook_id, source_profile_id))
+
+    for c in data["collaborators"]:
+        if c.get("email", "").lower() == target_email.lower():
+            if c.get("is_pending"):
                 raise StudioCommandError(
                     {
                         "stage": "sharing_status",
                         "notebook_id": notebook_id,
                         "profile_id": source_profile_id,
-                        "message": "Invalid sharing-status response: Missing collaborators list",
+                        "message": "Recipient already has a pending invitation; it has not confirmed access",
                     }
                 )
-            for c in data["collaborators"]:
-                if c.get("email", "").lower() == target_email.lower():
-                    if c.get("is_pending"):
-                        raise StudioCommandError(
-                            {
-                                "stage": "sharing_status",
-                                "notebook_id": notebook_id,
-                                "profile_id": source_profile_id,
-                                "message": "Recipient already has a pending invitation; it has not confirmed access",
-                            }
-                        )
-                    logger.info(f"Notebook {notebook_id} is already shared with {target_email}")
-                    return True
-            logger.info(f"Inviting {target_email} to notebook {notebook_id} via profile {source_profile_id}")
-            invited = await get_nlm_worker().call(
-                "share_invite",
-                {
-                    "profile_id": source_profile_id,
-                    "notebook_id": notebook_id,
-                    "email": target_email,
-                    "role": "editor",
-                },
-                timeout=25.0,
-            )
-            if invited:
-                logger.info(f"Successfully invited {target_email} to notebook {notebook_id}")
-                return True
-            logger.warning(f"Failed to invite {target_email} to notebook {notebook_id} via worker")
-            return False
-        except NlmWorkerError as exc:
-            logger.debug("Worker share RPC failed for '%s', falling back to CLI: %s", notebook_id, exc)
-
-    status_res = await facade.run_nlm_cmd(["share", "status", notebook_id, "--profile", source_profile_id, "--json"], timeout=20)
-    if status_res["success"]:
-        try:
-            data = json.loads(status_res["stdout"])
-            if not isinstance(data, dict) or not isinstance(data.get("collaborators"), list):
-                raise TypeError("Missing collaborators list")
-            collaborators = data.get("collaborators", [])
-            for c in collaborators:
-                if c.get("email", "").lower() == target_email.lower():
-                    if c.get("is_pending"):
-                        raise StudioCommandError(
-                            {
-                                "stage": "sharing_status",
-                                "notebook_id": notebook_id,
-                                "profile_id": source_profile_id,
-                                "message": "Recipient already has a pending invitation; it has not confirmed access",
-                            }
-                        )
-                    logger.info(f"Notebook {notebook_id} is already shared with {target_email}")
-                    return True
-        except (ValueError, TypeError) as error:
-            raise StudioCommandError(
-                {
-                    **diagnostic(status_res, "sharing_status", notebook_id, source_profile_id),
-                    "message": f"Invalid sharing-status response: {error}",
-                }
-            ) from error
-    else:
-        raise StudioCommandError(diagnostic(status_res, "sharing_status", notebook_id, source_profile_id))
+            logger.info(f"Notebook {notebook_id} is already shared with {target_email}")
+            return True
 
     logger.info(f"Inviting {target_email} to notebook {notebook_id} via profile {source_profile_id}")
-    invite_res = await facade.run_nlm_cmd(
-        [
-            "share",
-            "invite",
-            notebook_id,
-            target_email,
-            "--role",
-            "editor",
-            "--profile",
-            source_profile_id,
-        ],
-        timeout=25,
-    )
-
+    invite_res = await _invite_collaborator_raw(facade, notebook_id, source_profile_id, target_email, role="editor")
     if invite_res["success"]:
         logger.info(f"Successfully invited {target_email} to notebook {notebook_id}")
         return True
@@ -333,25 +341,26 @@ async def batch_share_notebooks_to_accounts(
         async with sem:
             existing_collaborators = set()
             status_error = None
-            status_res = await facade.run_nlm_cmd(["share", "status", nb_id, "--profile", owner_profile_id, "--json"], timeout=20)
-            if status_res["success"]:
-                try:
-                    data = json.loads(status_res["stdout"])
-                    for c in data.get("collaborators", []):
-                        c_email = (c.get("email") or "").strip().lower()
-                        if c_email:
-                            existing_collaborators.add(c_email)
-                        if c.get("role") == "owner" and c_email:
-                            owner_email = c_email
-                except (ValueError, TypeError, AttributeError) as e:
-                    logger.warning(f"Could not parse share status for notebook {nb_id}: {e}")
-                    from backend.studio_service import diagnostic
-
-                    status_error = {**diagnostic(status_res, "sharing_status", nb_id, owner_profile_id), "message": str(e)}
+            status_data, status_err = await _fetch_share_status_raw(facade, nb_id, owner_profile_id)
+            if status_data is not None:
+                for c in status_data.get("collaborators", []):
+                    c_email = (c.get("email") or "").strip().lower()
+                    if c_email:
+                        existing_collaborators.add(c_email)
+                    if c.get("role") == "owner" and c_email:
+                        owner_email = c_email
             else:
                 from backend.studio_service import diagnostic
 
-                status_error = diagnostic(status_res, "sharing_status", nb_id, owner_profile_id)
+                assert status_err is not None
+                if "_parse_error" in status_err:
+                    logger.warning(f"Could not parse share status for notebook {nb_id}: {status_err['_parse_error']}")
+                    status_error = {
+                        **diagnostic(status_err, "sharing_status", nb_id, owner_profile_id),
+                        "message": status_err["_parse_error"],
+                    }
+                else:
+                    status_error = diagnostic(status_err, "sharing_status", nb_id, owner_profile_id)
 
             for target in target_profiles:
                 target_email = (target.email or "").strip().lower()
@@ -400,19 +409,7 @@ async def batch_share_notebooks_to_accounts(
                     )
                     continue
 
-                invite_res = await facade.run_nlm_cmd(
-                    [
-                        "share",
-                        "invite",
-                        nb_id,
-                        target_email,
-                        "--role",
-                        role,
-                        "--profile",
-                        owner_profile_id,
-                    ],
-                    timeout=25,
-                )
+                invite_res = await _invite_collaborator_raw(facade, nb_id, owner_profile_id, target_email, role=role)
 
                 if invite_res["success"]:
                     nb_shared += 1
@@ -669,11 +666,13 @@ async def unshare_account_from_fleet(profile_id: str, target_email: str) -> dict
             )
 
         async with sem:
-            status_res = await facade.run_nlm_cmd(
-                ["share", "status", nb_id, "--profile", owner_profile_id, "--json"],
-                timeout=20,
-            )
-            if not status_res.get("success"):
+            data, status_err = await _fetch_share_status_raw(facade, nb_id, owner_profile_id)
+            if data is None:
+                assert status_err is not None
+                if "_parse_error" in status_err:
+                    err_msg = f"Invalid share status response: {status_err['_parse_error']}"
+                else:
+                    err_msg = status_err.get("stderr") or status_err.get("stdout") or "Failed to read share status"
                 return (
                     "failed",
                     {
@@ -681,26 +680,10 @@ async def unshare_account_from_fleet(profile_id: str, target_email: str) -> dict
                         "notebookTitle": nb_title,
                         "ownerProfileId": owner_profile_id,
                         "status": "failed",
-                        "message": status_res.get("stderr") or status_res.get("stdout") or "Failed to read share status",
+                        "message": err_msg,
                     },
                 )
-
-            try:
-                data = json.loads(status_res["stdout"])
-                collaborators = data.get("collaborators")
-                if not isinstance(collaborators, list):
-                    raise TypeError("Missing collaborators list")
-            except (ValueError, TypeError, AttributeError) as e:
-                return (
-                    "failed",
-                    {
-                        "notebookId": nb_id,
-                        "notebookTitle": nb_title,
-                        "ownerProfileId": owner_profile_id,
-                        "status": "failed",
-                        "message": f"Invalid share status response: {e}",
-                    },
-                )
+            collaborators = data["collaborators"]
 
             target_collab = next(
                 (c for c in collaborators if isinstance(c, dict) and (c.get("email") or "").strip().lower() == email_lower),

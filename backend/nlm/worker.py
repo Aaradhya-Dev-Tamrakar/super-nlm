@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,11 @@ class NlmWorkerClient:
         self._proc: subprocess.Popen[str] | None = None
         self._reader_thread: threading.Thread | None = None
         self._pending: dict[str, tuple[asyncio.AbstractEventLoop, asyncio.Future[Any]]] = {}
+        self._started_at: float | None = None
+        self._restarts = 0
+        self._total_calls = 0
+        self._total_errors = 0
+        self._op_stats: dict[str, dict[str, Any]] = {}
 
     def _resolve_python(self) -> str | None:
         if self._python_override:
@@ -127,6 +133,9 @@ class NlmWorkerClient:
                 **extra_kwargs,
             )
             _bind_to_nlm_job(proc)
+            if self._started_at is not None:
+                self._restarts += 1
+            self._started_at = time.time()
             self._proc = proc
             self._reader_thread = threading.Thread(
                 target=self._reader_loop,
@@ -155,8 +164,53 @@ class NlmWorkerClient:
                     proc.kill()
         self._fail_all_pending(NlmWorkerError("NLM worker shut down"))
 
+    def _record_call(self, op: str, elapsed_ms: float, ok: bool) -> None:
+        with self._lock:
+            self._total_calls += 1
+            if not ok:
+                self._total_errors += 1
+            bucket = self._op_stats.setdefault(op, {"calls": 0, "errors": 0, "total_ms": 0.0})
+            bucket["calls"] += 1
+            if not ok:
+                bucket["errors"] += 1
+            bucket["total_ms"] += elapsed_ms
+
+    def get_stats(self) -> dict[str, Any]:
+        with self._lock:
+            proc = self._proc
+            running = proc is not None and proc.poll() is None
+            pid = proc.pid if running and proc is not None else None
+            uptime_sec = round(max(0.0, time.time() - self._started_at), 2) if running and self._started_at else 0.0
+            ops = {
+                op: {
+                    "calls": s["calls"],
+                    "errors": s["errors"],
+                    "avg_ms": round(s["total_ms"] / s["calls"], 1) if s["calls"] else 0.0,
+                }
+                for op, s in sorted(self._op_stats.items())
+            }
+            return {
+                "enabled": self.is_available(),
+                "running": running,
+                "pid": pid,
+                "uptime_sec": uptime_sec,
+                "restarts": self._restarts,
+                "inflight": len(self._pending),
+                "total_calls": self._total_calls,
+                "total_errors": self._total_errors,
+                "ops": ops,
+            }
+
+    async def restart(self) -> dict[str, Any]:
+        self.shutdown()
+        if not self.is_available():
+            return {"restarted": False, "reason": "worker disabled or unavailable", "stats": self.get_stats()}
+        await self.call("ping", timeout=15.0)
+        return {"restarted": True, "stats": self.get_stats()}
+
     async def call(self, op: str, params: dict[str, Any] | None = None, timeout: float = 20.0) -> Any:
         last_err: Exception | None = None
+        t0 = time.perf_counter()
         for attempt in range(2):
             proc = self._ensure_started()
             loop = asyncio.get_running_loop()
@@ -178,19 +232,25 @@ class NlmWorkerClient:
                 last_err = NlmWorkerError(f"Failed writing to NLM worker: {exc}")
                 if attempt == 0:
                     continue
+                self._record_call(op, (time.perf_counter() - t0) * 1000.0, False)
                 raise last_err from exc
 
             try:
-                return await asyncio.wait_for(fut, timeout=timeout)
+                result = await asyncio.wait_for(fut, timeout=timeout)
+                self._record_call(op, (time.perf_counter() - t0) * 1000.0, True)
+                return result
             except asyncio.TimeoutError as exc:
                 with self._lock:
                     self._pending.pop(req_id, None)
+                self._record_call(op, (time.perf_counter() - t0) * 1000.0, False)
                 raise NlmWorkerError(f"NLM worker op '{op}' timed out after {timeout}s") from exc
             except NlmWorkerError as exc:
                 last_err = exc
                 if "exited unexpectedly" in str(exc) and attempt == 0:
                     continue
+                self._record_call(op, (time.perf_counter() - t0) * 1000.0, False)
                 raise
+        self._record_call(op, (time.perf_counter() - t0) * 1000.0, False)
         raise last_err or NlmWorkerError(f"NLM worker op '{op}' failed")
 
 
