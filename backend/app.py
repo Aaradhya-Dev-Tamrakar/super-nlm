@@ -20,6 +20,7 @@ from backend.config import (
     DOWNLOADS_DIR,
     FRONTEND_DIR,
     SUPER_NLM_ALLOWED_ORIGINS,
+    SUPER_NLM_FLEET_CONCURRENCY,
 )
 from backend.drive_sync_service import drive_sync_service, normalize_folder_target
 from backend.fleet_api import router as fleet_router
@@ -255,6 +256,10 @@ async def _watch_cli_login(profile_id: str, proc) -> None:
     try:
         profile = await get_profile(profile_id)
         if not profile:
+            return
+        if profile.status == "connected":
+            # Already verified and synced by active polling or focus reconciliation.
+            await asyncio.to_thread(mirror_nlm_auth_to_repo, profile.id)
             return
         await check_profile_auth_status(profile)
         await asyncio.to_thread(mirror_nlm_auth_to_repo, profile.id)
@@ -658,25 +663,34 @@ async def reconcile_profiles(_auth: bool = Depends(verify_api_access)):
     existing_by_id = {p.id: p for p in profiles}
     newly_connected: list[AccountProfile] = []
     changed = False
+    sem = asyncio.Semaphore(max(1, SUPER_NLM_FLEET_CONCURRENCY))
 
-    for p in profiles:
-        if p.id in cli_profiles:
-            cli_email = cli_profiles[p.id]
-            p_changed = False
-            if not p.email and cli_email:
-                p.email = cli_email
-                p_changed = True
-                changed = True
-            if p.status in ("checking", "expired", "not_logged_in"):
-                prev_status = p.status
+    async def _check_existing(p: AccountProfile) -> bool:
+        cli_email = cli_profiles[p.id]
+        p_changed = False
+        local_changed = False
+        if not p.email and cli_email:
+            p.email = cli_email
+            p_changed = True
+            local_changed = True
+        if p.status in ("checking", "expired", "not_logged_in"):
+            prev_status = p.status
+            async with sem:
                 await check_profile_auth_status(p)
-                if p.status != prev_status:
-                    changed = True
-                await save_profile(p)
-                if p.status == "connected":
-                    newly_connected.append(p)
-            elif p_changed:
-                await save_profile(p)
+            if p.status != prev_status:
+                local_changed = True
+            await save_profile(p)
+            if p.status == "connected":
+                newly_connected.append(p)
+        elif p_changed:
+            await save_profile(p)
+        return local_changed
+
+    existing_to_check = [p for p in profiles if p.id in cli_profiles]
+    if existing_to_check:
+        existing_results = await asyncio.gather(*(_check_existing(p) for p in existing_to_check))
+        if any(existing_results):
+            changed = True
 
     # Discover any brand-new CLI profiles not yet registered in Super-NLM (deduped by canonical email)
     existing_by_email = {
@@ -684,6 +698,7 @@ async def reconcile_profiles(_auth: bool = Depends(verify_api_access)):
         for p in profiles
         if normalize_email_key(p.email)
     }
+    candidates: list[AccountProfile] = []
     for cli_id, cli_email in cli_profiles.items():
         if cli_id not in existing_by_id:
             cli_email_key = normalize_email_key(cli_email or "")
@@ -693,17 +708,27 @@ async def reconcile_profiles(_auth: bool = Depends(verify_api_access)):
                 clean_id = validate_profile_id(cli_id)
             except HTTPException:
                 continue
-            new_profile = AccountProfile(
-                id=clean_id,
-                displayName=clean_id,
-                email=cli_email or "",
-                tier="standard",
-                color="#6366f1",
-                icon="book-open",
-                isDefaultPro=False,
-                status="checking",
+            candidates.append(
+                AccountProfile(
+                    id=clean_id,
+                    displayName=clean_id,
+                    email=cli_email or "",
+                    tier="standard",
+                    color="#6366f1",
+                    icon="book-open",
+                    isDefaultPro=False,
+                    status="checking",
+                )
             )
-            await check_profile_auth_status(new_profile)
+
+    if candidates:
+        async def _probe_candidate(new_profile: AccountProfile) -> AccountProfile:
+            async with sem:
+                await check_profile_auth_status(new_profile)
+            return new_profile
+
+        probed = await asyncio.gather(*(_probe_candidate(c) for c in candidates))
+        for new_profile in probed:
             if new_profile.status == "connected":
                 new_key = normalize_email_key(new_profile.email)
                 if new_key and new_key in existing_by_email:
@@ -720,11 +745,15 @@ async def reconcile_profiles(_auth: bool = Depends(verify_api_access)):
 
     if newly_connected:
         _invalidate_fleet_usage_cache()
-        for p in newly_connected:
-            try:
-                await sync_profile_notebooks(p, auto_share_study=True)
-            except Exception as sync_err:
-                logger.warning(f"Reconcile notebook sync failed for '{p.id}': {sync_err}")
+
+        async def _sync_one(p: AccountProfile) -> None:
+            async with sem:
+                try:
+                    await sync_profile_notebooks(p, auto_share_study=True)
+                except Exception as sync_err:
+                    logger.warning(f"Reconcile notebook sync failed for '{p.id}': {sync_err}")
+
+        await asyncio.gather(*(_sync_one(p) for p in newly_connected))
     elif changed:
         _invalidate_fleet_usage_cache()
 

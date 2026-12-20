@@ -846,31 +846,39 @@ export async function handleAddAccountSubmit(e) {
 }
 
 const _activeAuthPollers = new Set();
+const _activeSyncs = new Set();
 let _reconcileInFlight = false;
 let _lastReconcileAt = 0;
 
 export async function applyPostLoginRefresh(profileId, { notify = true } = {}) {
+  if (_activeSyncs.has(profileId)) return;
+  _activeSyncs.add(profileId);
   try {
-    await apiFetch(`/api/profiles/${encodeURIComponent(profileId)}/sync`, { method: 'POST' });
-  } catch (syncErr) {
-    console.warn(`Post-login sync failed for '${profileId}':`, syncErr);
-  }
-  await Promise.all([loadProfiles(), loadNotebooks()]);
-  renderAccountsModalList();
-  renderAccountPills();
-  renderCategoryChips();
-  renderNotebooksGrid();
-  renderAuthAlertBanner();
-  accountHooks.loadFleetUsage(true);
-  if (notify) {
-    showToast(`Account '${profileId}' signed in and synced!`, 'success');
+    try {
+      await apiFetch(`/api/profiles/${encodeURIComponent(profileId)}/sync`, { method: 'POST' });
+    } catch (syncErr) {
+      console.warn(`Post-login sync failed for '${profileId}':`, syncErr);
+    }
+    await Promise.all([loadProfiles(), loadNotebooks()]);
+    renderAccountsModalList();
+    renderAccountPills();
+    renderCategoryChips();
+    renderNotebooksGrid();
+    renderAuthAlertBanner();
+    accountHooks.loadFleetUsage(true);
+    if (notify) {
+      showToast(`Account '${profileId}' signed in and synced!`, 'success');
+    }
+  } finally {
+    _activeSyncs.delete(profileId);
   }
 }
 
 export async function reconcileProfilesOnFocus(force = false) {
   if (_reconcileInFlight) return;
+  if (!force && _activeAuthPollers.size > 0) return;
   const hasPending = state.profiles.some(p => ['checking', 'expired', 'not_logged_in'].includes(p.status));
-  const cooldownMs = hasPending ? 1500 : 15000;
+  const cooldownMs = hasPending ? 5000 : 15000;
   const now = Date.now();
   if (!force && (now - _lastReconcileAt) < cooldownMs) return;
 
@@ -915,10 +923,9 @@ export function pollProfileAuthCompletion(profileId, maxAttempts = 100, interval
   _activeAuthPollers.add(profileId);
 
   let attempts = 0;
-  const timer = setInterval(async () => {
+  const pollOnce = async () => {
     attempts += 1;
     if (state.profiles.length > 0 && !state.profiles.some(p => p.id === profileId)) {
-      clearInterval(timer);
       _activeAuthPollers.delete(profileId);
       return;
     }
@@ -927,13 +934,11 @@ export function pollProfileAuthCompletion(profileId, maxAttempts = 100, interval
       if (res.ok) {
         const data = await res.json();
         if (data.is_valid) {
-          clearInterval(timer);
           _activeAuthPollers.delete(profileId);
           await applyPostLoginRefresh(profileId, { notify: true });
           return;
         }
       } else if (res.status === 404) {
-        clearInterval(timer);
         _activeAuthPollers.delete(profileId);
         return;
       }
@@ -941,10 +946,13 @@ export function pollProfileAuthCompletion(profileId, maxAttempts = 100, interval
       // Ignore transient errors while user completes browser login
     }
     if (attempts >= maxAttempts) {
-      clearInterval(timer);
       _activeAuthPollers.delete(profileId);
+      return;
     }
-  }, intervalMs);
+    setTimeout(pollOnce, intervalMs);
+  };
+
+  setTimeout(pollOnce, intervalMs);
 }
 
 export async function handleTriggerLogin(profileId, clear = false) {

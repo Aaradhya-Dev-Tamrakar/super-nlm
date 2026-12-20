@@ -267,6 +267,28 @@ async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) 
     }
 
 
+def _nlm_chrome_profile_dir(profile_id: str) -> Path:
+    base = Path(os.environ.get("NOTEBOOKLM_MCP_CLI_PATH") or (Path.home() / ".notebooklm-mcp-cli"))
+    return base / "chrome-profiles" / profile_id
+
+
+def _clear_stale_chrome_locks(profile_id: str) -> list[str]:
+    """Remove stale Chromium lock artifacts for a single NLM profile (never touches daily Chrome)."""
+    profile_dir = _nlm_chrome_profile_dir(profile_id)
+    removed: list[str] = []
+    if not profile_dir.is_dir():
+        return removed
+    for lock_name in ("SingletonLock", "SingletonSocket", "SingletonCookie", "lockfile"):
+        lock_path = profile_dir / lock_name
+        if lock_path.exists() or lock_path.is_symlink():
+            try:
+                lock_path.unlink()
+                removed.append(lock_name)
+            except OSError as exc:
+                logger.debug("Could not remove Chrome lock '%s' for profile '%s': %s", lock_name, profile_id, exc)
+    return removed
+
+
 def launch_cli_login(profile_id: str, clear: bool = True):
     """
     Launches an interactive console window running 'nlm login --profile <id> [--clear]'
@@ -274,6 +296,8 @@ def launch_cli_login(profile_id: str, clear: bool = True):
     """
     if not re.match(r"^[a-zA-Z0-9_\-]{1,64}$", profile_id):
         raise ValueError(f"Invalid profile_id: {profile_id}")
+
+    _clear_stale_chrome_locks(profile_id)
 
     flags = ["login", "--profile", profile_id]
     if clear:
@@ -286,7 +310,14 @@ def launch_cli_login(profile_id: str, clear: bool = True):
 
     if sys.platform == "win32":
         quoted_cmd = subprocess.list2cmdline(cmd_args)
-        console_cmd = f'cmd.exe /k "echo Logging in to Super-NLM profile: {profile_id}... && {quoted_cmd} && echo. && echo Profile auth complete! You can close this window now. && pause"'
+        console_cmd = (
+            f'cmd.exe /c "echo Logging in to Super-NLM profile: {profile_id}... '
+            f'&& {quoted_cmd} '
+            f'|| ((if errorlevel 21 if not errorlevel 22 '
+            f'(echo. & echo Profile Chrome instance is still locked ^(code 21^). '
+            f'Close any leftover Chrome window for {profile_id} or run: scripts\\login_station.ps1 -ProfileIds {profile_id}) '
+            f'else (echo. & echo Login failed or was cancelled.)) & pause)"'
+        )
         return subprocess.Popen(
             console_cmd,
             env=child_env,
