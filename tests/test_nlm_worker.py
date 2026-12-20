@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -13,7 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.models import AccountProfile
 from backend.nlm import profiles as profiles_mod
+from backend.nlm import query as query_mod
+from backend.nlm import sharing as sharing_mod
+from backend.nlm import studio as studio_mod
 from backend.nlm.worker import NlmWorkerClient, NlmWorkerError
+from backend.studio_service import StudioCommandError
 
 
 def _write_fake_worker(tmp_path: Path) -> Path:
@@ -110,6 +115,119 @@ async def test_check_profile_auth_status_falls_back_to_cli_on_worker_error():
     assert res["is_valid"] is True
     assert profile.status == "connected"
     assert profile.email == "proj@gmail.com"
+    mock_cli.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_query_notebook_worker_happy_path_and_fallback():
+    fake_worker = AsyncMock()
+    fake_worker.call = AsyncMock(
+        return_value={"answer": "42", "citations": [{"id": "c1"}], "conversation_id": "conv-1"}
+    )
+    with (
+        patch.object(query_mod, "should_use_worker", return_value=True),
+        patch.object(query_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        res = await query_mod.query_notebook("default", "nb-1", "What is the answer?", source_ids="s1,s2")
+    assert res["success"] is True
+    assert res["answer"] == "42"
+    assert res["conversationId"] == "conv-1"
+    assert fake_worker.call.call_args.args[1]["source_ids"] == ["s1", "s2"]
+
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    mock_cli = AsyncMock(
+        return_value={
+            "success": True,
+            "stdout": json.dumps({"answer": "cli-42", "citations": [], "conversation_id": "conv-2"}),
+            "stderr": "",
+        }
+    )
+    with (
+        patch.object(query_mod, "should_use_worker", return_value=True),
+        patch.object(query_mod, "get_nlm_worker", return_value=fake_worker),
+        patch("backend.nlm_client.run_nlm_cmd", mock_cli),
+    ):
+        res_fb = await query_mod.query_notebook("default", "nb-1", "What?")
+    assert res_fb["success"] is True
+    assert res_fb["answer"] == "cli-42"
+    mock_cli.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_get_studio_status_worker_happy_path_and_fallback():
+    fake_worker = AsyncMock()
+    fake_worker.call = AsyncMock(return_value=[{"id": "a1", "type": "video", "status": "completed"}])
+    with (
+        patch.object(studio_mod, "should_use_worker", return_value=True),
+        patch.object(studio_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        items = await studio_mod.get_studio_status("default", "nb-1")
+    assert items == [{"id": "a1", "type": "video", "status": "completed"}]
+
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    mock_cli = AsyncMock(
+        return_value={"success": True, "stdout": json.dumps([{"id": "a2", "status": "completed"}]), "stderr": ""}
+    )
+    with (
+        patch.object(studio_mod, "should_use_worker", return_value=True),
+        patch.object(studio_mod, "get_nlm_worker", return_value=fake_worker),
+        patch("backend.nlm_client.run_nlm_cmd", mock_cli),
+    ):
+        items_fb = await studio_mod.get_studio_status("default", "nb-1")
+    assert items_fb == [{"id": "a2", "status": "completed"}]
+    mock_cli.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_ensure_notebook_shared_worker_paths_and_fallback():
+    # Already shared
+    fake_worker = AsyncMock()
+    fake_worker.call = AsyncMock(
+        return_value={"collaborators": [{"email": "peer@gmail.com", "role": "editor", "is_pending": False}]}
+    )
+    with (
+        patch.object(sharing_mod, "should_use_worker", return_value=True),
+        patch.object(sharing_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        assert await sharing_mod.ensure_notebook_shared("nb-1", "default", "peer@gmail.com") is True
+    assert fake_worker.call.await_count == 1
+
+    # Pending invite raises StudioCommandError
+    fake_worker.call = AsyncMock(
+        return_value={"collaborators": [{"email": "peer@gmail.com", "role": "editor", "is_pending": True}]}
+    )
+    with (
+        patch.object(sharing_mod, "should_use_worker", return_value=True),
+        patch.object(sharing_mod, "get_nlm_worker", return_value=fake_worker),
+        pytest.raises(StudioCommandError),
+    ):
+        await sharing_mod.ensure_notebook_shared("nb-1", "default", "peer@gmail.com")
+
+    # Invite when absent
+    fake_worker.call = AsyncMock(side_effect=[{"collaborators": []}, True])
+    with (
+        patch.object(sharing_mod, "should_use_worker", return_value=True),
+        patch.object(sharing_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        assert await sharing_mod.ensure_notebook_shared("nb-1", "default", "new@gmail.com") is True
+    assert fake_worker.call.await_count == 2
+    assert fake_worker.call.call_args_list[1].args[0] == "share_invite"
+
+    # Fallback on worker error
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    mock_cli = AsyncMock(
+        return_value={
+            "success": True,
+            "stdout": json.dumps({"collaborators": [{"email": "peer@gmail.com", "is_pending": False}]}),
+            "stderr": "",
+        }
+    )
+    with (
+        patch.object(sharing_mod, "should_use_worker", return_value=True),
+        patch.object(sharing_mod, "get_nlm_worker", return_value=fake_worker),
+        patch("backend.nlm_client.run_nlm_cmd", mock_cli),
+    ):
+        assert await sharing_mod.ensure_notebook_shared("nb-1", "default", "peer@gmail.com") is True
     mock_cli.assert_awaited_once()
 
 
