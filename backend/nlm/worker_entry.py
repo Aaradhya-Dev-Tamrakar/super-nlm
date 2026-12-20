@@ -1,7 +1,9 @@
 """Persistent NDJSON RPC worker executed inside the notebooklm-mcp-cli Python runtime.
 
 Avoids repeated cold-start subprocess overhead for high-frequency profile listing,
-live auth checks, and notebook listing. Uses only stdlib + notebooklm_tools.
+live auth checks, notebook listing, queries, studio status polling, and sharing.
+Caches per-profile NotebookLMClient instances keyed by cookies_file mtime to reuse
+warm HTTP/TLS connections. Uses only stdlib + notebooklm_tools.
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ from notebooklm_tools.core.auth import AuthManager
 from notebooklm_tools.core.client import NotebookLMClient
 
 _WRITE_LOCK = threading.Lock()
+_CLIENT_LOCK = threading.Lock()
+_CLIENT_CACHE: dict[str, tuple[float, NotebookLMClient]] = {}
 _MAX_WORKERS = max(4, min(16, int(os.environ.get("SUPER_NLM_FLEET_CONCURRENCY", "8")) * 2))
 
 
@@ -28,6 +32,40 @@ def _emit(payload: dict[str, Any]) -> None:
     with _WRITE_LOCK:
         sys.stdout.write(line + "\n")
         sys.stdout.flush()
+
+
+def _cookies_mtime(am: AuthManager) -> float:
+    with contextlib.suppress(OSError):
+        return Path(am.cookies_file).stat().st_mtime
+    return -1.0
+
+
+def _evict_client(profile_id: str) -> None:
+    with _CLIENT_LOCK:
+        _CLIENT_CACHE.pop(profile_id, None)
+
+
+def _get_client(profile_id: str) -> NotebookLMClient:
+    am = AuthManager(profile_id)
+    if not am.profile_exists():
+        _evict_client(profile_id)
+        raise RuntimeError(f"Profile not found: {profile_id}")
+
+    mtime = _cookies_mtime(am)
+    with _CLIENT_LOCK:
+        cached = _CLIENT_CACHE.get(profile_id)
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+
+    profile = am.load_profile(force_reload=True)
+    client = NotebookLMClient(
+        cookies=profile.cookies,
+        csrf_token=profile.csrf_token,
+        session_id=profile.session_id,
+    )
+    with _CLIENT_LOCK:
+        _CLIENT_CACHE[profile_id] = (mtime, client)
+    return client
 
 
 def _read_profile_email(profile_id: str) -> str:
@@ -56,6 +94,7 @@ def _op_check_auth(params: dict[str, Any]) -> dict[str, Any]:
     timeout = float(params.get("timeout", 12.0))
     am = AuthManager(profile_id)
     if not am.profile_exists():
+        _evict_client(profile_id)
         return {
             "valid": False,
             "missing_profile": True,
@@ -64,6 +103,8 @@ def _op_check_auth(params: dict[str, Any]) -> dict[str, Any]:
         }
 
     result = am.check_validity(live=True, timeout=timeout)
+    if not result.valid:
+        _evict_client(profile_id)
     email = _read_profile_email(profile_id)
     return {
         "valid": bool(result.valid),
@@ -76,17 +117,13 @@ def _op_check_auth(params: dict[str, Any]) -> dict[str, Any]:
 
 def _op_list_notebooks(params: dict[str, Any]) -> list[dict[str, Any]]:
     profile_id = str(params["profile_id"])
-    am = AuthManager(profile_id)
-    if not am.profile_exists():
-        raise RuntimeError(f"Profile not found: {profile_id}")
+    try:
+        client = _get_client(profile_id)
+        notebooks = client.list_notebooks()
+    except Exception:
+        _evict_client(profile_id)
+        raise
 
-    profile = am.load_profile(force_reload=True)
-    client = NotebookLMClient(
-        cookies=profile.cookies,
-        csrf_token=profile.csrf_token,
-        session_id=profile.session_id,
-    )
-    notebooks = client.list_notebooks()
     serialized: list[dict[str, Any]] = []
     for nb in notebooks:
         updated_at = getattr(nb, "modified_at", None) or getattr(nb, "created_at", None)
@@ -103,11 +140,91 @@ def _op_list_notebooks(params: dict[str, Any]) -> list[dict[str, Any]]:
     return serialized
 
 
+def _op_query_notebook(params: dict[str, Any]) -> dict[str, Any] | None:
+    profile_id = str(params["profile_id"])
+    notebook_id = str(params["notebook_id"])
+    query_text = str(params["query_text"])
+    source_ids = params.get("source_ids")
+    conversation_id = params.get("conversation_id")
+    timeout = float(params.get("timeout", 120.0))
+    new_conversation = bool(params.get("new_conversation", False))
+
+    try:
+        client = _get_client(profile_id)
+        return client.query(
+            notebook_id=notebook_id,
+            query_text=query_text,
+            source_ids=source_ids,
+            conversation_id=conversation_id,
+            timeout=timeout,
+            new_conversation=new_conversation,
+        )
+    except Exception:
+        _evict_client(profile_id)
+        raise
+
+
+def _op_studio_status(params: dict[str, Any]) -> list[dict[str, Any]]:
+    profile_id = str(params["profile_id"])
+    notebook_id = str(params["notebook_id"])
+    try:
+        client = _get_client(profile_id)
+        res = client.get_studio_status(notebook_id)
+    except Exception:
+        _evict_client(profile_id)
+        raise
+    return res if isinstance(res, list) else []
+
+
+def _op_share_status(params: dict[str, Any]) -> dict[str, Any]:
+    profile_id = str(params["profile_id"])
+    notebook_id = str(params["notebook_id"])
+    try:
+        client = _get_client(profile_id)
+        status = client.get_share_status(notebook_id)
+    except Exception:
+        _evict_client(profile_id)
+        raise
+
+    raw_collabs = getattr(status, "collaborators", None) or []
+    collaborators = [
+        {
+            "email": str(getattr(c, "email", "") or ""),
+            "role": str(getattr(c, "role", "") or ""),
+            "is_pending": bool(getattr(c, "is_pending", False)),
+            "name": str(getattr(c, "name", "") or ""),
+        }
+        for c in raw_collabs
+    ]
+    return {
+        "is_public": bool(getattr(status, "is_public", False)),
+        "access_level": getattr(status, "access_level", None),
+        "collaborators": collaborators,
+    }
+
+
+def _op_share_invite(params: dict[str, Any]) -> bool:
+    profile_id = str(params["profile_id"])
+    notebook_id = str(params["notebook_id"])
+    email = str(params["email"])
+    role = str(params.get("role", "editor"))
+    try:
+        client = _get_client(profile_id)
+        return bool(client.add_collaborator(notebook_id, email, role=role))
+    except Exception:
+        _evict_client(profile_id)
+        raise
+
+
 _OPS = {
     "ping": _op_ping,
     "list_profiles": _op_list_profiles,
     "check_auth": _op_check_auth,
     "list_notebooks": _op_list_notebooks,
+    "query_notebook": _op_query_notebook,
+    "studio_status": _op_studio_status,
+    "share_status": _op_share_status,
+    "share_invite": _op_share_invite,
 }
 
 

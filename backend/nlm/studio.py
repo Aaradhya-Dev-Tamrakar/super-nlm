@@ -6,6 +6,8 @@ import json
 import logging
 from typing import Any
 
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker, should_use_worker
+
 logger = logging.getLogger("backend.nlm_client")
 
 
@@ -81,7 +83,23 @@ async def get_studio_status(profile_id: str, notebook_id: str) -> list[dict[str,
     Fetches the studio artifact status list for a given notebook and profile.
     Returns a list of dicts with artifact details (id, type, status, title, created_at).
     """
-    res = await _facade().run_nlm_cmd(["studio", "status", notebook_id, "--profile", profile_id, "--json"], timeout=30)
+    facade = _facade()
+    if should_use_worker(facade):
+        try:
+            data = await get_nlm_worker().call(
+                "studio_status",
+                {"profile_id": profile_id, "notebook_id": notebook_id},
+                timeout=30.0,
+            )
+            if isinstance(data, list):
+                return data
+            if isinstance(data, dict) and "artifacts" in data:
+                return data["artifacts"]
+            return []
+        except NlmWorkerError as exc:
+            logger.debug("Worker studio_status failed for '%s', falling back to CLI: %s", notebook_id, exc)
+
+    res = await facade.run_nlm_cmd(["studio", "status", notebook_id, "--profile", profile_id, "--json"], timeout=30)
     if not res.get("success"):
         logger.warning(f"[Studio Status] Failed for notebook '{notebook_id}' on profile '{profile_id}': {res.get('stderr')}")
         return []

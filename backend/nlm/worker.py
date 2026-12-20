@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from backend.nlm import process as _process
 from backend.nlm.process import _bind_to_nlm_job, _resolve_nlm_python
 
 logger = logging.getLogger("backend.nlm_worker")
@@ -198,6 +199,11 @@ _worker_client = NlmWorkerClient()
 
 def get_nlm_worker() -> NlmWorkerClient:
     return _worker_client
+
+
+def should_use_worker(facade: Any) -> bool:
+    """Return True when the warm worker is available and CLI execution is not mocked."""
+    return facade.run_nlm_cmd is _process.run_nlm_cmd and get_nlm_worker().is_available()
 
 
 def shutdown_nlm_worker() -> None:

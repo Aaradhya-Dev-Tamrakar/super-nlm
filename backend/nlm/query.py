@@ -11,6 +11,7 @@ from typing import Any
 from backend.config import GEMINI_API_KEY, SYNTHESIS_FALLBACK_MODELS
 from backend.http_pool import get_http_client
 from backend.models import NotebookRef
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker, should_use_worker
 
 logger = logging.getLogger("backend.nlm_client")
 
@@ -34,6 +35,68 @@ async def query_notebook(
     Runs a query against a specific notebook under a specific profile.
     Supports multi-turn context via conversation_id.
     """
+    facade = _facade()
+    if should_use_worker(facade):
+        normalized_source_ids: list[str] | None = None
+        if source_ids:
+            if isinstance(source_ids, list):
+                normalized_source_ids = [str(s) for s in source_ids]
+            else:
+                normalized_source_ids = [s.strip() for s in str(source_ids).split(",") if s.strip()]
+        try:
+            data = await get_nlm_worker().call(
+                "query_notebook",
+                {
+                    "profile_id": profile_id,
+                    "notebook_id": notebook_id,
+                    "query_text": question,
+                    "source_ids": normalized_source_ids,
+                    "conversation_id": conversation_id,
+                    "timeout": float(timeout),
+                    "new_conversation": bool(new_conversation),
+                },
+                timeout=float(timeout) + 15.0,
+            )
+            if isinstance(data, dict):
+                answer_text = (
+                    data.get("answer")
+                    or data.get("text")
+                    or data.get("response")
+                    or data.get("content")
+                    or data.get("output")
+                    or data.get("result")
+                )
+                if not answer_text and "error" in data:
+                    err_msg = str(data["error"])
+                    if conversation_id and not new_conversation and any(
+                        k in err_msg.lower() for k in ["conversation", "session", "expired", "invalid", "not found"]
+                    ):
+                        logger.warning(f"[Query Notebook] Stale conversation_id {conversation_id} failed ({err_msg}). Retrying with fresh session...")
+                        return await facade.query_notebook(
+                            profile_id=profile_id,
+                            notebook_id=notebook_id,
+                            question=question,
+                            conversation_id=None,
+                            source_ids=source_ids,
+                            timeout=timeout,
+                            new_conversation=True,
+                        )
+                    return {
+                        "success": False,
+                        "error": err_msg,
+                        "answer": None,
+                        "conversationId": conversation_id,
+                    }
+                return {
+                    "success": True,
+                    "answer": answer_text if answer_text is not None else str(data),
+                    "citations": data.get("citations", []),
+                    "conversationId": data.get("conversation_id") or conversation_id,
+                    "raw": data,
+                }
+        except NlmWorkerError as exc:
+            logger.debug("Worker query_notebook failed for '%s', falling back to CLI: %s", profile_id, exc)
+
     args = [
         "query",
         "notebook",

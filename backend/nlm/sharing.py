@@ -12,6 +12,7 @@ from typing import Any
 
 from backend.config import SUPER_NLM_FLEET_CONCURRENCY
 from backend.models import detect_course_info
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker, should_use_worker
 
 logger = logging.getLogger("backend.nlm_client")
 
@@ -169,6 +170,54 @@ async def ensure_notebook_shared(notebook_id: str, source_profile_id: str, targe
     from backend.studio_service import StudioCommandError, diagnostic
 
     facade = _facade()
+    if should_use_worker(facade):
+        try:
+            data = await get_nlm_worker().call(
+                "share_status",
+                {"profile_id": source_profile_id, "notebook_id": notebook_id},
+                timeout=20.0,
+            )
+            if not isinstance(data, dict) or not isinstance(data.get("collaborators"), list):
+                raise StudioCommandError(
+                    {
+                        "stage": "sharing_status",
+                        "notebook_id": notebook_id,
+                        "profile_id": source_profile_id,
+                        "message": "Invalid sharing-status response: Missing collaborators list",
+                    }
+                )
+            for c in data["collaborators"]:
+                if c.get("email", "").lower() == target_email.lower():
+                    if c.get("is_pending"):
+                        raise StudioCommandError(
+                            {
+                                "stage": "sharing_status",
+                                "notebook_id": notebook_id,
+                                "profile_id": source_profile_id,
+                                "message": "Recipient already has a pending invitation; it has not confirmed access",
+                            }
+                        )
+                    logger.info(f"Notebook {notebook_id} is already shared with {target_email}")
+                    return True
+            logger.info(f"Inviting {target_email} to notebook {notebook_id} via profile {source_profile_id}")
+            invited = await get_nlm_worker().call(
+                "share_invite",
+                {
+                    "profile_id": source_profile_id,
+                    "notebook_id": notebook_id,
+                    "email": target_email,
+                    "role": "editor",
+                },
+                timeout=25.0,
+            )
+            if invited:
+                logger.info(f"Successfully invited {target_email} to notebook {notebook_id}")
+                return True
+            logger.warning(f"Failed to invite {target_email} to notebook {notebook_id} via worker")
+            return False
+        except NlmWorkerError as exc:
+            logger.debug("Worker share RPC failed for '%s', falling back to CLI: %s", notebook_id, exc)
+
     status_res = await facade.run_nlm_cmd(["share", "status", notebook_id, "--profile", source_profile_id, "--json"], timeout=20)
     if status_res["success"]:
         try:

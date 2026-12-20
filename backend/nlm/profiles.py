@@ -17,8 +17,8 @@ from typing import Any
 import backend.config as _config
 from backend.config import NLM_EXECUTABLE, SUPER_NLM_FLEET_CONCURRENCY
 from backend.models import AccountProfile, Notebook
-from backend.nlm import process as _process
 from backend.nlm.worker import NlmWorkerError, get_nlm_worker
+from backend.nlm.worker import should_use_worker as _should_use_worker
 
 logger = logging.getLogger("backend.nlm_client")
 
@@ -83,10 +83,6 @@ def _facade():
     import backend.nlm_client as facade
 
     return facade
-
-
-def _should_use_worker(facade) -> bool:
-    return facade.run_nlm_cmd is _process.run_nlm_cmd and get_nlm_worker().is_available()
 
 
 async def get_cli_profiles() -> dict[str, str]:
