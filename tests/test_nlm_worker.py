@@ -243,3 +243,167 @@ def test_clear_stale_chrome_locks_only_removes_lock_files(tmp_path: Path, monkey
     assert not (p_dir / "SingletonLock").exists()
     assert not (p_dir / "lockfile").exists()
     assert (p_dir / "Preferences").exists()
+
+
+@pytest.mark.asyncio
+async def test_fetch_profile_usage_worker_happy_path_and_fallback():
+    from backend.nlm import usage as usage_mod
+
+    profile = AccountProfile(id="default", displayName="Primary", email="a@gmail.com", tier="pro", status="connected")
+    fake_worker = AsyncMock()
+    fake_worker.call = AsyncMock(
+        return_value={
+            "windows": [
+                {"window": "rolling", "percent_used": 12.345, "percent_remaining": 87.655, "resets_at": "2026-12-20T22:00:00Z"}
+            ],
+            "tier": "NOTEBOOKLM_TIER_PRO_CONSUMER_USER",
+        }
+    )
+    with (
+        patch.object(usage_mod, "should_use_worker", return_value=True),
+        patch.object(usage_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        res = await usage_mod.fetch_profile_usage(profile)
+
+    assert res.status == "connected"
+    assert res.windows[0].percent_used == 12.35
+    assert res.tier == "pro"
+
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    mock_cli = AsyncMock(
+        return_value={
+            "success": True,
+            "stdout": json.dumps({"windows": [{"window": "rolling", "percent_used": 5.0, "percent_remaining": 95.0}]}),
+            "stderr": "",
+        }
+    )
+    with (
+        patch.object(usage_mod, "should_use_worker", return_value=True),
+        patch.object(usage_mod, "get_nlm_worker", return_value=fake_worker),
+        patch("backend.nlm_client.run_nlm_cmd", mock_cli),
+    ):
+        res_fb = await usage_mod.fetch_profile_usage(profile)
+    assert res_fb.status == "connected"
+    assert res_fb.windows[0].percent_used == 5.0
+    mock_cli.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_studio_service_worker_dispatch_and_fallback():
+    from backend import studio_service
+
+    fake_worker = AsyncMock()
+    fake_worker.is_available = lambda: True
+
+    async def fake_call(op, params, timeout=45.0):
+        if op == "source_list":
+            return [{"id": "s1", "title": "Lecture 1"}]
+        if op == "studio_status":
+            return [{"id": "a1", "type": "slide_deck", "status": "completed"}]
+        if op == "share_status":
+            return {"is_public": False, "collaborators": [{"email": "a@gmail.com", "role": "owner", "is_pending": False}]}
+        raise AssertionError(f"Unexpected op: {op}")
+
+    fake_worker.call = AsyncMock(side_effect=fake_call)
+    p = AccountProfile(id="default", displayName="Primary", email="a@gmail.com", tier="pro", status="connected")
+
+    from backend.nlm import process as process_mod
+
+    with (
+        patch.object(studio_service, "run_nlm_cmd", process_mod.run_nlm_cmd),
+        patch.object(studio_service, "get_nlm_worker", return_value=fake_worker),
+        patch.object(studio_service, "get_cached_notebooks", new_callable=AsyncMock, return_value=[]),
+        patch.object(studio_service, "get_profiles", new_callable=AsyncMock, return_value=[p]),
+    ):
+        srcs = await studio_service.sources("nb-1", "default")
+        arts = await studio_service.artifacts("nb-1", "default")
+        share = await studio_service.get_share_status("nb-1", "default")
+
+    assert srcs == [{"id": "s1", "title": "Lecture 1"}]
+    assert arts[0]["type"] == "slides"
+    assert share["success"] is True
+    assert share["accounts"][0]["role"] == "owner"
+
+    # Fallback to run_nlm_cmd when worker raises NlmWorkerError
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    with (
+        patch.object(studio_service, "run_nlm_cmd", process_mod.run_nlm_cmd),
+        patch.object(studio_service, "get_nlm_worker", return_value=fake_worker),
+    ):
+        handled, _ = await studio_service._try_worker_inspect(["source", "list", "nb-1"], "nb-1", "default")
+    assert handled is False
+
+
+@pytest.mark.asyncio
+async def test_batch_share_notebooks_uses_worker_helpers():
+    p_owner = AccountProfile(id="default", displayName="Primary", email="owner@gmail.com", tier="pro", status="connected")
+    p_peer = AccountProfile(id="peer", displayName="Peer", email="peer@gmail.com", tier="standard", status="connected")
+
+    fake_worker = AsyncMock()
+    fake_worker.call = AsyncMock(
+        side_effect=[
+            {"collaborators": [{"email": "owner@gmail.com", "role": "owner", "is_pending": False}]},
+            True,
+        ]
+    )
+    with (
+        patch.object(sharing_mod, "should_use_worker", return_value=True),
+        patch.object(sharing_mod, "get_nlm_worker", return_value=fake_worker),
+        patch("backend.storage.get_profiles", new_callable=AsyncMock, return_value=[p_owner, p_peer]),
+        patch("backend.storage.get_cached_notebooks", new_callable=AsyncMock, return_value=[]),
+        patch("backend.storage.get_sharing_rules", new_callable=AsyncMock, return_value={}),
+    ):
+        res = await sharing_mod.batch_share_notebooks_to_accounts(["nb-1"], target_profile_ids=["peer"], role="editor")
+
+    assert res["shared"] == 1
+    assert fake_worker.call.call_args_list[0].args[0] == "share_status"
+    assert fake_worker.call.call_args_list[1].args[0] == "share_invite"
+
+
+def test_worker_telemetry_and_fleet_worker_endpoints(tmp_path: Path):
+    from fastapi.testclient import TestClient
+
+    from backend.app import app
+
+    script = _write_fake_worker(tmp_path)
+    fake_client = NlmWorkerClient(python_executable=sys.executable, entry_script=script)
+    try:
+        res_echo = asyncio.run(fake_client.call("echo", {"value": "ok"}, timeout=5.0))
+        assert res_echo["value"] == "ok"
+        with pytest.raises(NlmWorkerError):
+            asyncio.run(fake_client.call("fail", timeout=5.0))
+        stats = fake_client.get_stats()
+        assert stats["running"] is True
+        assert stats["total_calls"] == 2
+        assert stats["total_errors"] == 1
+        assert stats["ops"]["echo"]["calls"] == 1
+        assert stats["ops"]["fail"]["errors"] == 1
+    finally:
+        fake_client.shutdown()
+
+    mock_worker = AsyncMock()
+    mock_worker.get_stats = lambda: {
+        "enabled": True,
+        "running": True,
+        "pid": 12345,
+        "uptime_sec": 12.5,
+        "restarts": 0,
+        "inflight": 0,
+        "total_calls": 4,
+        "total_errors": 0,
+        "ops": {},
+    }
+    mock_worker.call = AsyncMock(return_value={"pid": 12345, "cached_clients": ["default"], "cached_client_count": 1})
+    mock_worker.restart = AsyncMock(return_value={"restarted": True, "stats": {"running": True}})
+
+    client = TestClient(app)
+    with patch("backend.nlm.worker.get_nlm_worker", return_value=mock_worker):
+        r_get = client.get("/api/fleet/worker")
+        r_post = client.post("/api/fleet/worker/restart")
+
+    assert r_get.status_code == 200
+    body = r_get.json()
+    assert body["pid"] == 12345
+    assert body["cached_client_count"] == 1
+    assert r_post.status_code == 200
+    assert r_post.json()["restarted"] is True

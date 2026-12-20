@@ -13,6 +13,7 @@ from backend.config import (
     SUPER_NLM_FLEET_CONCURRENCY,
 )
 from backend.models import AccountProfile, FleetUsageResponse, ProfileUsage, UsageWindow
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker, should_use_worker
 
 logger = logging.getLogger("backend.nlm_client")
 
@@ -23,13 +24,55 @@ def _facade():
     return facade
 
 
+def _build_profile_usage_from_data(profile: AccountProfile, data: dict, now_iso: str) -> ProfileUsage:
+    windows_data = data.get("windows", [])
+    windows = [
+        UsageWindow(
+            window=w.get("window", "unknown"),
+            percent_used=round(float(w.get("percent_used", 0.0)), 2),
+            percent_remaining=round(float(w.get("percent_remaining", 100.0)), 2),
+            resets_at=w.get("resets_at"),
+        )
+        for w in windows_data
+    ]
+    # nlm usage reports NOTEBOOKLM_TIER_PRO_CONSUMER_USER even for standard accounts;
+    # preserve configured profile.tier unless profile.tier is unset.
+    tier_label = profile.tier or ("pro" if "PRO" in str(data.get("tier", "")).upper() else "standard")
+    return ProfileUsage(
+        profile_id=profile.id,
+        display_name=profile.displayName,
+        email=profile.email,
+        tier=tier_label,
+        color=profile.color,
+        is_default_pro=bool(getattr(profile, "isDefaultPro", False)),
+        status="connected",
+        windows=windows,
+        error=None,
+        fetched_at=now_iso,
+    )
+
+
 async def fetch_profile_usage(profile: AccountProfile, timeout: int = 25) -> ProfileUsage:
     """
-    Fetches live plan usage limits for a profile using 'nlm usage --profile <id> --json'.
+    Fetches live plan usage limits for a profile.
+    Uses the persistent notebooklm_tools worker when available, falling back to 'nlm usage'.
     Returns a ProfileUsage model with rolling and weekly quotas and reset timestamps.
     """
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    res = await _facade().run_nlm_cmd(["usage", "--profile", profile.id, "--json"], timeout=timeout)
+    facade = _facade()
+    if should_use_worker(facade):
+        try:
+            data = await get_nlm_worker().call(
+                "get_usage",
+                {"profile_id": profile.id},
+                timeout=float(timeout),
+            )
+            if isinstance(data, dict):
+                return _build_profile_usage_from_data(profile, data, now_iso)
+        except NlmWorkerError as exc:
+            logger.debug("Worker get_usage failed for '%s', falling back to CLI: %s", profile.id, exc)
+
+    res = await facade.run_nlm_cmd(["usage", "--profile", profile.id, "--json"], timeout=timeout)
     if not res["success"]:
         err_msg = (res.get("stderr") or "").strip() or (res.get("stdout") or "").strip() or "Failed to fetch usage limits"
         return ProfileUsage(
@@ -47,32 +90,7 @@ async def fetch_profile_usage(profile: AccountProfile, timeout: int = 25) -> Pro
 
     try:
         data = json.loads(res["stdout"])
-        windows_data = data.get("windows", [])
-        windows = [
-            UsageWindow(
-                window=w.get("window", "unknown"),
-                percent_used=round(float(w.get("percent_used", 0.0)), 2),
-                percent_remaining=round(float(w.get("percent_remaining", 100.0)), 2),
-                resets_at=w.get("resets_at"),
-            )
-            for w in windows_data
-        ]
-        # nlm usage reports NOTEBOOKLM_TIER_PRO_CONSUMER_USER even for standard accounts;
-        # preserve configured profile.tier unless profile.tier is unset.
-        tier_label = profile.tier or ("pro" if "PRO" in str(data.get("tier", "")).upper() else "standard")
-
-        return ProfileUsage(
-            profile_id=profile.id,
-            display_name=profile.displayName,
-            email=profile.email,
-            tier=tier_label,
-            color=profile.color,
-            is_default_pro=bool(getattr(profile, "isDefaultPro", False)),
-            status="connected",
-            windows=windows,
-            error=None,
-            fetched_at=now_iso,
-        )
+        return _build_profile_usage_from_data(profile, data, now_iso)
     except Exception as e:
         logger.error(f"Error parsing usage JSON for profile {profile.id}: {e}")
         return ProfileUsage(

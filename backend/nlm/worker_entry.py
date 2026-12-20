@@ -216,6 +216,41 @@ def _op_share_invite(params: dict[str, Any]) -> bool:
         raise
 
 
+def _op_get_usage(params: dict[str, Any]) -> dict[str, Any]:
+    from notebooklm_tools.services import usage as usage_service
+
+    profile_id = str(params["profile_id"])
+    try:
+        client = _get_client(profile_id)
+        res = usage_service.get_usage(client)
+    except Exception:
+        _evict_client(profile_id)
+        raise
+    return res if isinstance(res, dict) else {"windows": [], "tier": ""}
+
+
+def _op_source_list(params: dict[str, Any]) -> list[dict[str, Any]]:
+    profile_id = str(params["profile_id"])
+    notebook_id = str(params["notebook_id"])
+    try:
+        client = _get_client(profile_id)
+        res = client.get_notebook_sources_with_types(notebook_id)
+    except Exception:
+        _evict_client(profile_id)
+        raise
+    return res if isinstance(res, list) else []
+
+
+def _op_worker_stats(_params: dict[str, Any]) -> dict[str, Any]:
+    with _CLIENT_LOCK:
+        cached_profiles = sorted(_CLIENT_CACHE.keys())
+    return {
+        "pid": os.getpid(),
+        "cached_clients": cached_profiles,
+        "cached_client_count": len(cached_profiles),
+    }
+
+
 _OPS = {
     "ping": _op_ping,
     "list_profiles": _op_list_profiles,
@@ -225,6 +260,9 @@ _OPS = {
     "studio_status": _op_studio_status,
     "share_status": _op_share_status,
     "share_invite": _op_share_invite,
+    "get_usage": _op_get_usage,
+    "source_list": _op_source_list,
+    "worker_stats": _op_worker_stats,
 }
 
 

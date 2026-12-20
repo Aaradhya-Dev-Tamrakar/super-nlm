@@ -1,13 +1,18 @@
 """Structured, read-only Studio inspection and source preflight."""
 
 import json
+import logging
 import re
 from typing import Any
 from urllib.parse import urlparse
 from uuid import UUID
 
+from backend.nlm import process as _process
+from backend.nlm.worker import NlmWorkerError, get_nlm_worker
 from backend.nlm_client import run_nlm_cmd
 from backend.storage import get_cached_notebooks, get_profiles
+
+logger = logging.getLogger("backend.studio_service")
 
 TYPE_ALIASES = {
     "slide_deck": "slides",
@@ -79,9 +84,47 @@ class StudioCommandError(RuntimeError):
         super().__init__(f"{details['stage']}: {details['message']}")
 
 
+async def _try_worker_inspect(args: list[str], notebook_id: str, profile_id: str) -> tuple[bool, Any]:
+    if run_nlm_cmd is not _process.run_nlm_cmd or not get_nlm_worker().is_available():
+        return False, None
+    op: str | None = None
+    if args[:2] == ["source", "list"] and len(args) >= 3:
+        op = "source_list"
+    elif args[:2] == ["studio", "status"] and len(args) >= 3:
+        op = "studio_status"
+    elif args[:2] == ["share", "status"] and len(args) >= 3:
+        op = "share_status"
+    if op is None:
+        return False, None
+    try:
+        data = await get_nlm_worker().call(
+            op,
+            {"profile_id": profile_id, "notebook_id": notebook_id},
+            timeout=45.0,
+        )
+        return True, data
+    except NlmWorkerError as exc:
+        logger.debug("Worker %s failed for '%s', falling back to CLI: %s", op, notebook_id, exc)
+        return False, None
+
+
 async def inspect_command(
     args: list[str], stage: str, notebook_id: str, profile_id: str
 ) -> Any:
+    handled, worker_data = await _try_worker_inspect(args, notebook_id, profile_id)
+    if handled:
+        if isinstance(worker_data, dict) and worker_data.get("status") == "error":
+            raise StudioCommandError(
+                {
+                    "stage": stage,
+                    "notebook_id": notebook_id,
+                    "profile_id": profile_id,
+                    "message": worker_data.get("error") or "Worker returned error status",
+                    "upstream": worker_data,
+                }
+            )
+        return worker_data
+
     result = await run_nlm_cmd([*args, "--profile", profile_id, "--json"], timeout=45)
     data = parse_payload(result.get("stdout", ""))
     if not result.get("success") or (

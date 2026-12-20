@@ -84,9 +84,11 @@ async def _run_benchmark(scope: str, compare_cli: bool) -> dict[str, Any]:
 
         nb_cold_ms: float | None = None
         nb_warm_ms: float | None = None
+        source_warm_ms: float | None = None
         studio_warm_ms: float | None = None
         sample_profile: str | None = None
         sample_notebook_count: int | None = None
+        sample_source_count: int | None = None
         sample_artifact_count: int | None = None
 
         if valid_ids:
@@ -102,6 +104,15 @@ async def _run_benchmark(scope: str, compare_cli: bool) -> dict[str, Any]:
             if isinstance(nbs_warm, list) and nbs_warm:
                 sample_nb_id = nbs_warm[0].get("id")
                 if sample_nb_id:
+                    ts0 = time.perf_counter()
+                    sources = await worker.call(
+                        "source_list",
+                        {"profile_id": sample_profile, "notebook_id": sample_nb_id},
+                        timeout=30.0,
+                    )
+                    source_warm_ms = round((time.perf_counter() - ts0) * 1000.0, 1)
+                    sample_source_count = len(sources) if isinstance(sources, list) else 0
+
                     t5 = time.perf_counter()
                     artifacts = await worker.call(
                         "studio_status",
@@ -110,6 +121,17 @@ async def _run_benchmark(scope: str, compare_cli: bool) -> dict[str, Any]:
                     )
                     studio_warm_ms = round((time.perf_counter() - t5) * 1000.0, 1)
                     sample_artifact_count = len(artifacts) if isinstance(artifacts, list) else 0
+
+        usage_sec: float | None = None
+        usage_ok_count = 0
+        if valid_ids:
+            tu0 = time.perf_counter()
+            usage_results = await asyncio.gather(
+                *(worker.call("get_usage", {"profile_id": pid}, timeout=25.0) for pid in valid_ids),
+                return_exceptions=True,
+            )
+            usage_sec = round(time.perf_counter() - tu0, 2)
+            usage_ok_count = sum(1 for r in usage_results if isinstance(r, dict) and "windows" in r)
 
         cli_check_auth_sec: float | None = None
         speedup: float | None = None
@@ -146,8 +168,12 @@ async def _run_benchmark(scope: str, compare_cli: bool) -> dict[str, Any]:
             "sample_notebook_count": sample_notebook_count,
             "list_notebooks_first_ms": nb_cold_ms,
             "list_notebooks_warm_ms": nb_warm_ms,
+            "sample_source_count": sample_source_count,
+            "source_list_warm_ms": source_warm_ms,
             "sample_artifact_count": sample_artifact_count,
             "studio_status_warm_ms": studio_warm_ms,
+            "parallel_get_usage_sec": usage_sec,
+            "usage_ok_count": usage_ok_count,
             "profiles": per_profile,
         }
     finally:
@@ -177,10 +203,20 @@ def main() -> int:
             f"list_notebooks ({report['sample_profile']}, {report['sample_notebook_count']}): "
             f"first={report['list_notebooks_first_ms']} ms, warm={report['list_notebooks_warm_ms']} ms"
         )
+    if report["source_list_warm_ms"] is not None:
+        print(
+            f"source_list (warm, {report['sample_source_count']} sources): "
+            f"{report['source_list_warm_ms']} ms"
+        )
     if report["studio_status_warm_ms"] is not None:
         print(
             f"studio_status (warm, {report['sample_artifact_count']} artifacts): "
             f"{report['studio_status_warm_ms']} ms"
+        )
+    if report["parallel_get_usage_sec"] is not None:
+        print(
+            f"Parallel get_usage  : {report['parallel_get_usage_sec']} s "
+            f"({report['usage_ok_count']}/{report['valid_count']} ok)"
         )
     print(f"Tier summary        : {report['tier_summary']}")
     for row in report["profiles"]:
