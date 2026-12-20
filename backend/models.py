@@ -40,6 +40,11 @@ class ProfileUpdateRequest(BaseModel):
     isDefaultPro: bool | None = None
     receiveAutoShare: bool | None = None
 
+class ProfileBatchDeleteRequest(BaseModel):
+    profileIds: list[str] = Field(..., min_length=1)
+    unshare: bool = True
+    backgroundUnshare: bool = True
+
 class NotebookSharingRule(BaseModel):
     notebook_id: str
     exclude_all: bool = Field(default=False, description="Skip automatic study-course sharing for this notebook across all accounts")

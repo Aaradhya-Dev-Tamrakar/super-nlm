@@ -297,9 +297,46 @@ def launch_cli_login(profile_id: str, clear: bool = True):
     return subprocess.Popen(cmd_args, env=child_env)
 
 
+def _nlm_profiles_root() -> Path:
+    return Path(os.environ.get("NOTEBOOKLM_MCP_CLI_PATH") or (Path.home() / ".notebooklm-mcp-cli")) / "profiles"
+
+
+def _remove_mirrored_auth_dir(profile_id: str) -> None:
+    if not _PROFILE_ID_RE.match(profile_id):
+        return
+    mirror_dir = Path(_config.NLM_AUTH_MIRROR_DIR) / "profiles" / profile_id
+    if mirror_dir.exists():
+        shutil.rmtree(mirror_dir, ignore_errors=True)
+
+
 async def delete_cli_profile(profile_id: str) -> bool:
+    _remove_mirrored_auth_dir(profile_id)
+    profiles_root = _nlm_profiles_root()
+    if profiles_root.is_dir() and not (profiles_root / profile_id).exists():
+        logger.debug("Skipping 'nlm login profile delete %s': profile directory not found", profile_id)
+        return True
     res = await _facade().run_nlm_cmd(["login", "profile", "delete", profile_id], timeout=15)
     return res["success"]
+
+
+async def delete_cli_profiles_batch(profile_ids: list[str]) -> dict[str, bool]:
+    unique_ids = list(dict.fromkeys(profile_ids))
+    if not unique_ids:
+        return {}
+    sem = asyncio.Semaphore(max(1, SUPER_NLM_FLEET_CONCURRENCY))
+    facade = _facade()
+
+    async def _delete_one(pid: str) -> tuple[str, bool]:
+        async with sem:
+            try:
+                ok = await facade.delete_cli_profile(pid)
+            except Exception as exc:
+                logger.warning("Failed to delete CLI profile '%s': %s", pid, exc)
+                ok = False
+            return pid, ok
+
+    pairs = await asyncio.gather(*(_delete_one(pid) for pid in unique_ids))
+    return dict(pairs)
 
 
 async def rename_cli_profile(old_id: str, new_id: str) -> bool:

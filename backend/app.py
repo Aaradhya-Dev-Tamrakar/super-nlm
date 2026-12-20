@@ -2,6 +2,7 @@ import asyncio
 import logging
 import re
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +39,7 @@ from backend.models import (
     FolderSyncResponse,
     Notebook,
     NotebookSharingRule,
+    ProfileBatchDeleteRequest,
     ProfileCreateRequest,
     ProfileUpdateRequest,
     ProfileUsage,
@@ -51,8 +53,10 @@ from backend.nlm.process import shutdown_nlm_executor
 from backend.nlm_client import (
     auto_share_study_notebooks,
     batch_share_notebooks_to_accounts,
+    batch_unshare_accounts_from_fleet,
     check_profile_auth_status,
     delete_cli_profile,
+    delete_cli_profiles_batch,
     ensure_notebook_shared,
     fetch_all_notebooks_concurrently,
     fetch_fleet_usage,
@@ -73,6 +77,7 @@ from backend.storage import (
     delete_cached_notebook,
     delete_folder_mapping,
     delete_profile,
+    delete_profiles_batch,
     get_cached_notebooks,
     get_folder_mappings,
     get_notebook_sharing_rule,
@@ -81,6 +86,7 @@ from backend.storage import (
     get_sharing_rules,
     normalize_email_key,
     remove_profile_from_sharing_rules,
+    remove_profiles_from_sharing_rules,
     save_cached_notebooks,
     save_folder_mapping,
     save_notebook_sharing_rule,
@@ -456,6 +462,147 @@ async def remove_profile(
     return {
         "success": True,
         "message": f"Profile '{clean_id}' removed",
+        "unshareSummary": unshare_summary,
+    }
+
+
+_batch_delete_unshare_jobs: dict[str, dict[str, Any]] = {}
+_MAX_BATCH_DELETE_JOBS = 50
+
+
+def _record_batch_delete_job(job_id: str, payload: dict[str, Any]) -> None:
+    _batch_delete_unshare_jobs[job_id] = payload
+    while len(_batch_delete_unshare_jobs) > _MAX_BATCH_DELETE_JOBS:
+        oldest_key = next(iter(_batch_delete_unshare_jobs))
+        _batch_delete_unshare_jobs.pop(oldest_key, None)
+
+
+async def _run_bg_batch_unshare(
+    job_id: str,
+    leaving_pairs: list[tuple[str, str]],
+    profiles_snapshot: list[AccountProfile],
+    notebooks_snapshot: list[Notebook],
+) -> None:
+    try:
+        summary = await batch_unshare_accounts_from_fleet(
+            leaving_pairs,
+            profiles_snapshot=profiles_snapshot,
+            cached_notebooks_snapshot=notebooks_snapshot,
+        )
+        _record_batch_delete_job(
+            job_id,
+            {
+                "jobId": job_id,
+                "status": "completed",
+                "profileIds": [pid for pid, _ in leaving_pairs],
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+                "unshareSummary": summary,
+            },
+        )
+    except Exception as exc:
+        logger.warning(f"Background batch unshare job {job_id} failed: {exc}")
+        _record_batch_delete_job(
+            job_id,
+            {
+                "jobId": job_id,
+                "status": "failed",
+                "profileIds": [pid for pid, _ in leaving_pairs],
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+                "error": str(exc),
+            },
+        )
+
+
+@app.get("/api/profiles/batch-delete/{job_id}")
+async def get_batch_delete_job_status(job_id: str, _auth: bool = Depends(verify_api_access)):
+    job = _batch_delete_unshare_jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Batch delete unshare job not found")
+    return job
+
+
+@app.post("/api/profiles/batch-delete")
+async def batch_delete_profiles(
+    req: ProfileBatchDeleteRequest,
+    _auth: bool = Depends(verify_api_access),
+):
+    clean_ids = list(dict.fromkeys(validate_profile_id(pid) for pid in req.profileIds))
+    target_set = set(clean_ids)
+
+    all_profiles, all_notebooks = await asyncio.gather(get_profiles(), get_cached_notebooks())
+    found_profiles = [p for p in all_profiles if p.id in target_set]
+    found_ids = [p.id for p in found_profiles]
+    found_set = set(found_ids)
+    missing_ids = [pid for pid in clean_ids if pid not in found_set]
+
+    if not found_profiles:
+        raise HTTPException(status_code=404, detail="No matching profiles found")
+
+    leaving_emails = {
+        (p.email or "").strip().lower()
+        for p in found_profiles
+        if p.email and p.email.strip()
+    }
+
+    removed_ids = await delete_profiles_batch(found_ids)
+    await remove_profiles_from_sharing_rules(found_ids)
+
+    filtered_notebooks: list[Notebook] = []
+    for n in all_notebooks:
+        if n.profileId in found_set:
+            continue
+        if leaving_emails and isinstance(getattr(n, "sharedWith", None), list):
+            updated_nb = n.model_copy(deep=False)
+            updated_nb.sharedWith = [
+                c
+                for c in n.sharedWith
+                if not (isinstance(c, dict) and (c.get("email") or "").strip().lower() in leaving_emails)
+            ]
+            filtered_notebooks.append(updated_nb)
+        else:
+            filtered_notebooks.append(n)
+    await save_cached_notebooks(filtered_notebooks)
+    _invalidate_fleet_usage_cache()
+
+    cli_results = await delete_cli_profiles_batch(found_ids)
+
+    leaving_pairs = [(p.id, p.email) for p in found_profiles if p.email and p.email.strip()]
+    unshare_status = "skipped"
+    unshare_job_id: str | None = None
+    unshare_summary: dict[str, Any] | None = None
+
+    if req.unshare and leaving_pairs:
+        if req.backgroundUnshare:
+            unshare_job_id = str(uuid.uuid4())
+            unshare_status = "running"
+            _record_batch_delete_job(
+                unshare_job_id,
+                {
+                    "jobId": unshare_job_id,
+                    "status": "running",
+                    "profileIds": [pid for pid, _ in leaving_pairs],
+                    "updatedAt": datetime.now(timezone.utc).isoformat(),
+                    "unshareSummary": None,
+                },
+            )
+            asyncio.create_task(
+                _run_bg_batch_unshare(unshare_job_id, leaving_pairs, all_profiles, all_notebooks)
+            )
+        else:
+            unshare_status = "completed"
+            unshare_summary = await batch_unshare_accounts_from_fleet(
+                leaving_pairs,
+                profiles_snapshot=all_profiles,
+                cached_notebooks_snapshot=all_notebooks,
+            )
+
+    return {
+        "success": True,
+        "removedIds": removed_ids,
+        "missingIds": missing_ids,
+        "cliResults": cli_results,
+        "unshareStatus": unshare_status,
+        "unshareJobId": unshare_job_id,
         "unshareSummary": unshare_summary,
     }
 

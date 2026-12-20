@@ -278,6 +278,20 @@ async def delete_profile(profile_id: str) -> bool:
             return True
         return False
 
+
+async def delete_profiles_batch(profile_ids: list[str]) -> list[str]:
+    """Delete multiple profiles in a single atomic read-modify-write pass."""
+    target_set = set(profile_ids)
+    if not target_set:
+        return []
+    async with _get_file_lock(PROFILES_FILE):
+        profiles = await asyncio.to_thread(_load_profiles_sync)
+        removed_ids = [p.id for p in profiles if p.id in target_set]
+        if removed_ids:
+            new_profiles = [p for p in profiles if p.id not in target_set]
+            await asyncio.to_thread(_save_profiles_sync, new_profiles)
+        return removed_ids
+
 async def get_cached_notebooks() -> list[Notebook]:
     async with _get_file_lock(CACHE_FILE):
         return await asyncio.to_thread(_load_cache_sync)
@@ -373,13 +387,21 @@ async def save_notebook_sharing_rule(rule: NotebookSharingRule):
 
 async def remove_profile_from_sharing_rules(profile_id: str) -> int:
     """Remove a deleted profile ID from all per-notebook sharing exclusion lists."""
+    return await remove_profiles_from_sharing_rules([profile_id])
+
+
+async def remove_profiles_from_sharing_rules(profile_ids: list[str]) -> int:
+    """Remove multiple deleted profile IDs from all per-notebook sharing exclusion lists in one pass."""
+    target_set = set(profile_ids)
+    if not target_set:
+        return 0
     async with _get_file_lock(SHARING_RULES_FILE):
         rules = await asyncio.to_thread(_load_sharing_rules_sync)
         updated = 0
         for nb_id in list(rules.keys()):
             rule = rules[nb_id]
-            if profile_id in rule.exclude_profiles:
-                rule.exclude_profiles = [pid for pid in rule.exclude_profiles if pid != profile_id]
+            if any(pid in target_set for pid in rule.exclude_profiles):
+                rule.exclude_profiles = [pid for pid in rule.exclude_profiles if pid not in target_set]
                 updated += 1
                 if not rule.exclude_all and not rule.exclude_profiles:
                     del rules[nb_id]

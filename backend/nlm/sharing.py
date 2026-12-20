@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
+import tempfile
 from typing import Any
 
 from backend.config import SUPER_NLM_FLEET_CONCURRENCY
@@ -23,6 +25,132 @@ _UNSHARE_RPC_SCRIPT = (
     "res = client._call_rpc(client.RPC_SHARE_NOTEBOOK, [[[nb_id, [[email, None, 4]], None, [1, '']]], 1, None, [2]]); "
     "sys.exit(0 if res is not None else 1)"
 )
+
+_BATCH_UNSHARE_OWNER_SCRIPT = r"""
+import concurrent.futures, json, sys
+from notebooklm_tools.cli.utils import get_client
+
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    payload = json.load(f)
+
+owner_profile_id = payload["owner_profile_id"]
+owner_email = (payload.get("owner_email") or "").strip().lower()
+remaining_owner_emails = {e.strip().lower() for e in payload.get("remaining_owner_emails", []) if e}
+notebooks = payload.get("notebooks", [])
+max_workers = max(1, min(int(payload.get("max_workers") or 4), max(1, len(notebooks))))
+
+results = []
+redirects = []
+
+def _process_one(client, item):
+    nb_id = item["id"]
+    nb_title = item.get("title") or nb_id
+    target_emails = list(dict.fromkeys(e.strip().lower() for e in item.get("target_emails", []) if e))
+    local_results = []
+    local_redirect = None
+    try:
+        status = client.get_share_status(nb_id)
+        collaborators = getattr(status, "collaborators", []) or []
+    except Exception as exc:
+        for email in target_emails:
+            local_results.append({
+                "notebookId": nb_id,
+                "notebookTitle": nb_title,
+                "ownerProfileId": owner_profile_id,
+                "targetEmail": email,
+                "status": "failed",
+                "message": str(exc) or "Failed to read share status",
+            })
+        return local_results, local_redirect
+
+    role_by_email = {}
+    live_owner_email = None
+    for c in collaborators:
+        c_email = (getattr(c, "email", None) or "").strip().lower()
+        c_role = (getattr(c, "role", None) or "").strip().lower()
+        if not c_email:
+            continue
+        role_by_email[c_email] = c_role
+        if c_role == "owner" and not live_owner_email:
+            live_owner_email = c_email
+
+    present_non_owners = []
+    for email in target_emails:
+        role = role_by_email.get(email)
+        if role == "owner":
+            local_results.append({
+                "notebookId": nb_id,
+                "notebookTitle": nb_title,
+                "ownerProfileId": owner_profile_id,
+                "targetEmail": email,
+                "status": "skipped_owner",
+                "message": "Leaving account owns this notebook",
+            })
+        elif role is None:
+            local_results.append({
+                "notebookId": nb_id,
+                "notebookTitle": nb_title,
+                "ownerProfileId": owner_profile_id,
+                "targetEmail": email,
+                "status": "skipped_not_shared",
+                "message": "Account is not a collaborator on this notebook",
+            })
+        else:
+            present_non_owners.append(email)
+
+    if present_non_owners:
+        if live_owner_email and live_owner_email != owner_email and live_owner_email in remaining_owner_emails:
+            local_redirect = {
+                "notebookId": nb_id,
+                "notebookTitle": nb_title,
+                "ownerEmail": live_owner_email,
+                "targetEmails": present_non_owners,
+            }
+        else:
+            try:
+                rpc_items = [[email, None, 4] for email in present_non_owners]
+                res = client._call_rpc(
+                    client.RPC_SHARE_NOTEBOOK,
+                    [[[nb_id, rpc_items, None, [1, ""]]], 1, None, [2]],
+                )
+                ok = res is not None
+            except Exception as exc:
+                ok = False
+                err_msg = str(exc) or "Unshare RPC failed"
+            else:
+                err_msg = "Unshare RPC returned empty response"
+            for email in present_non_owners:
+                if ok:
+                    local_results.append({
+                        "notebookId": nb_id,
+                        "notebookTitle": nb_title,
+                        "ownerProfileId": owner_profile_id,
+                        "targetEmail": email,
+                        "status": "unshared",
+                        "message": "Collaborator access revoked",
+                    })
+                else:
+                    local_results.append({
+                        "notebookId": nb_id,
+                        "notebookTitle": nb_title,
+                        "ownerProfileId": owner_profile_id,
+                        "targetEmail": email,
+                        "status": "failed",
+                        "message": err_msg,
+                    })
+    return local_results, local_redirect
+
+with get_client(owner_profile_id) as client:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futs = [pool.submit(_process_one, client, item) for item in notebooks]
+        for fut in concurrent.futures.as_completed(futs):
+            lr, redir = fut.result()
+            results.extend(lr)
+            if redir:
+                redirects.append(redir)
+
+print(json.dumps({"results": results, "redirects": redirects}))
+"""
 
 
 def _facade():
@@ -609,3 +737,294 @@ async def unshare_account_from_fleet(profile_id: str, target_email: str) -> dict
 async def check_or_share_with_pro(notebook_id: str, source_profile_id: str, pro_email: str) -> bool:
     """Backward-compatible wrapper for Pro fallback sharing."""
     return await _facade().ensure_notebook_shared(notebook_id, source_profile_id, pro_email)
+
+
+async def batch_unshare_for_owner(
+    owner_profile_id: str,
+    owner_email: str,
+    notebooks: list[dict[str, Any]],
+    remaining_owner_emails: list[str],
+    max_workers: int | None = None,
+    timeout: int = 120,
+) -> dict[str, Any]:
+    """Check share status once and bulk-revoke collaborators across an owner's notebooks in one Python process."""
+    if not notebooks:
+        return {"results": [], "redirects": []}
+
+    facade = _facade()
+    py_exe = facade._resolve_nlm_python()
+    if not py_exe:
+        return {
+            "results": [
+                {
+                    "notebookId": item["id"],
+                    "notebookTitle": item.get("title") or item["id"],
+                    "ownerProfileId": owner_profile_id,
+                    "targetEmail": email,
+                    "status": "failed",
+                    "message": "notebooklm_tools Python runtime not found",
+                }
+                for item in notebooks
+                for email in item.get("target_emails", [])
+            ],
+            "redirects": [],
+        }
+
+    workers = max_workers if max_workers is not None else max(1, SUPER_NLM_FLEET_CONCURRENCY)
+    payload = {
+        "owner_profile_id": owner_profile_id,
+        "owner_email": owner_email,
+        "remaining_owner_emails": remaining_owner_emails,
+        "notebooks": notebooks,
+        "max_workers": workers,
+    }
+
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
+            json.dump(payload, tmp)
+            tmp_path = tmp.name
+
+        env = os.environ.copy()
+        env["NLM_PROFILE"] = owner_profile_id
+        env.pop("NOTEBOOKLM_COOKIES", None)
+
+        cmd = [py_exe, "-c", _BATCH_UNSHARE_OWNER_SCRIPT, tmp_path]
+        res = await facade._exec_subprocess(cmd, timeout=timeout, env=env)
+        if not res.get("success"):
+            err_msg = res.get("stderr") or res.get("stdout") or "Batch unshare process failed"
+            return {
+                "results": [
+                    {
+                        "notebookId": item["id"],
+                        "notebookTitle": item.get("title") or item["id"],
+                        "ownerProfileId": owner_profile_id,
+                        "targetEmail": email,
+                        "status": "failed",
+                        "message": err_msg,
+                    }
+                    for item in notebooks
+                    for email in item.get("target_emails", [])
+                ],
+                "redirects": [],
+            }
+
+        stdout = (res.get("stdout") or "").strip()
+        last_line = stdout.splitlines()[-1] if stdout else "{}"
+        parsed = json.loads(last_line)
+        return {
+            "results": parsed.get("results", []) if isinstance(parsed, dict) else [],
+            "redirects": parsed.get("redirects", []) if isinstance(parsed, dict) else [],
+        }
+    except Exception as exc:
+        err_msg = str(exc) or "Failed to parse batch unshare response"
+        return {
+            "results": [
+                {
+                    "notebookId": item["id"],
+                    "notebookTitle": item.get("title") or item["id"],
+                    "ownerProfileId": owner_profile_id,
+                    "targetEmail": email,
+                    "status": "failed",
+                    "message": err_msg,
+                }
+                for item in notebooks
+                for email in item.get("target_emails", [])
+            ],
+            "redirects": [],
+        }
+    finally:
+        if tmp_path:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
+
+
+async def batch_unshare_accounts_from_fleet(
+    leaving_profiles: list[tuple[str, str]],
+    profiles_snapshot: list[Any] | None = None,
+    cached_notebooks_snapshot: list[Any] | None = None,
+) -> dict[str, Any]:
+    """Deduplicate notebooks across leaving accounts and revoke access in parallel, grouped by owner profile."""
+    from backend.storage import get_cached_notebooks, get_profiles
+
+    facade = _facade()
+    leaving_ids = list(dict.fromkeys(pid for pid, _ in leaving_profiles if pid))
+    leaving_id_set = set(leaving_ids)
+    leaving_emails = list(
+        dict.fromkeys(email.strip().lower() for _, email in leaving_profiles if email and email.strip())
+    )
+    leaving_email_set = set(leaving_emails)
+
+    if not leaving_email_set:
+        return {
+            "success": True,
+            "profileIds": leaving_ids,
+            "targetEmails": [],
+            "ownerBuckets": 0,
+            "unshared": 0,
+            "skippedOwner": 0,
+            "skippedNotShared": 0,
+            "failed": 0,
+            "results": [],
+        }
+
+    profiles = profiles_snapshot if profiles_snapshot is not None else await get_profiles()
+    cached_notebooks = (
+        cached_notebooks_snapshot if cached_notebooks_snapshot is not None else await get_cached_notebooks()
+    )
+
+    remaining_profiles = [p for p in profiles if p.id not in leaving_id_set]
+    remaining_by_id = {p.id: p for p in remaining_profiles}
+    email_to_profile = {
+        p.email.strip().lower(): p.id
+        for p in remaining_profiles
+        if getattr(p, "email", None)
+    }
+    profile_to_email = {
+        p.id: p.email.strip().lower()
+        for p in remaining_profiles
+        if getattr(p, "email", None)
+    }
+    remaining_owner_emails = list(email_to_profile.keys())
+
+    # Index cached notebooks by notebook id for O(N) lookup
+    entries_by_nb: dict[str, list[Any]] = {}
+    for n in cached_notebooks:
+        entries_by_nb.setdefault(n.id, []).append(n)
+
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    results: list[dict[str, Any]] = []
+
+    for nb_id, nb_entries in entries_by_nb.items():
+        nb_title = next((n.title for n in nb_entries if n.title), nb_id)
+        shared_emails = {
+            (c.get("email") or "").strip().lower()
+            for n in nb_entries
+            for c in (getattr(n, "sharedWith", None) or [])
+            if isinstance(c, dict)
+        }
+        profile_match_emails = {
+            email.strip().lower()
+            for pid, email in leaving_profiles
+            if email and any(n.profileId == pid for n in nb_entries)
+        }
+        target_emails = sorted((shared_emails & leaving_email_set) | (profile_match_emails & leaving_email_set))
+        if not target_emails:
+            continue
+
+        cached_owner_emails = [
+            n.ownerEmail.strip().lower()
+            for n in nb_entries
+            if getattr(n, "ownerEmail", None)
+        ]
+
+        actionable_emails: list[str] = []
+        for email in target_emails:
+            if email in cached_owner_emails:
+                results.append(
+                    {
+                        "notebookId": nb_id,
+                        "notebookTitle": nb_title,
+                        "targetEmail": email,
+                        "status": "skipped_owner",
+                        "message": "Leaving account owns this notebook",
+                    }
+                )
+            else:
+                actionable_emails.append(email)
+
+        if not actionable_emails:
+            continue
+
+        owner_profile_id = next(
+            (email_to_profile[oe] for oe in cached_owner_emails if oe in email_to_profile),
+            None,
+        )
+        if not owner_profile_id:
+            holding_remaining = [n.profileId for n in nb_entries if n.profileId in remaining_by_id]
+            if "default" in holding_remaining:
+                owner_profile_id = "default"
+            elif any(getattr(remaining_by_id[pid], "isDefaultPro", False) for pid in holding_remaining):
+                owner_profile_id = next(
+                    pid for pid in holding_remaining if getattr(remaining_by_id[pid], "isDefaultPro", False)
+                )
+            elif "main" in holding_remaining:
+                owner_profile_id = "main"
+            elif holding_remaining:
+                owner_profile_id = holding_remaining[0]
+
+        if not owner_profile_id:
+            for email in actionable_emails:
+                results.append(
+                    {
+                        "notebookId": nb_id,
+                        "notebookTitle": nb_title,
+                        "targetEmail": email,
+                        "status": "skipped_owner",
+                        "message": "No remaining profile has access to revoke sharing",
+                    }
+                )
+            continue
+
+        buckets.setdefault(owner_profile_id, []).append(
+            {
+                "id": nb_id,
+                "title": nb_title,
+                "target_emails": actionable_emails,
+            }
+        )
+
+    sem = asyncio.Semaphore(max(1, SUPER_NLM_FLEET_CONCURRENCY))
+
+    async def _run_bucket(owner_pid: str, nb_items: list[dict[str, Any]], rem_emails: list[str]) -> dict[str, Any]:
+        async with sem:
+            return await facade.batch_unshare_for_owner(
+                owner_profile_id=owner_pid,
+                owner_email=profile_to_email.get(owner_pid, ""),
+                notebooks=nb_items,
+                remaining_owner_emails=rem_emails,
+            )
+
+    owner_bucket_count = len(buckets)
+    if buckets:
+        first_pass = await asyncio.gather(
+            *(_run_bucket(pid, items, remaining_owner_emails) for pid, items in buckets.items())
+        )
+        redirect_buckets: dict[str, list[dict[str, Any]]] = {}
+        for out in first_pass:
+            results.extend(out.get("results", []))
+            for redir in out.get("redirects", []):
+                target_owner = email_to_profile.get((redir.get("ownerEmail") or "").strip().lower())
+                if target_owner:
+                    redirect_buckets.setdefault(target_owner, []).append(
+                        {
+                            "id": redir["notebookId"],
+                            "title": redir.get("notebookTitle") or redir["notebookId"],
+                            "target_emails": redir.get("targetEmails", []),
+                        }
+                    )
+
+        if redirect_buckets:
+            # Follow-up pass uses empty remaining_owner_emails so it never loops indefinitely.
+            second_pass = await asyncio.gather(
+                *(_run_bucket(pid, items, []) for pid, items in redirect_buckets.items())
+            )
+            for out in second_pass:
+                results.extend(out.get("results", []))
+
+    unshared = sum(1 for item in results if item.get("status") == "unshared")
+    skipped_owner = sum(1 for item in results if item.get("status") == "skipped_owner")
+    skipped_not_shared = sum(1 for item in results if item.get("status") == "skipped_not_shared")
+    failed = sum(1 for item in results if item.get("status") == "failed")
+
+    return {
+        "success": failed == 0,
+        "profileIds": leaving_ids,
+        "targetEmails": leaving_emails,
+        "ownerBuckets": owner_bucket_count,
+        "unshared": unshared,
+        "skippedOwner": skipped_owner,
+        "skippedNotShared": skipped_not_shared,
+        "failed": failed,
+        "results": results,
+    }

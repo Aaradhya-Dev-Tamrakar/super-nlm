@@ -5,6 +5,8 @@ import { state } from './state.js';
 import { escapeHtml, openModal, showToast } from './ui.js';
 
 const PROFILE_COLOR_PRESETS = ['#8ab4f8', '#81c995', '#fdd663', '#f28b82', '#c58af9', '#78d9ec', '#ff8bc9', '#f9ab00'];
+const selectedAccountIds = new Set();
+let batchUnshareEnabled = true;
 
 let accountHooks = {
   loadFleetUsage: () => {},
@@ -357,12 +359,20 @@ export function renderAccountsModalList() {
     const isExpired = p.status === 'expired';
     const isNotLoggedIn = p.status === 'not_logged_in';
     const isChecking = p.status === 'checking';
+    const isSelected = selectedAccountIds.has(p.id);
 
     return `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl m3-subcard transition-all gap-3 ${
         isExpired ? 'border-2 border-[var(--google-red)]/50 bg-[var(--google-red-container)]/10 shadow-sm' : 'hover:border-[var(--m3-outline)]'
-      }">
+      } ${isSelected ? 'ring-1 ring-[var(--google-blue)]' : ''}">
         <div class="flex items-start sm:items-center gap-3 min-w-0">
+          <input
+            type="checkbox"
+            class="chk-account-select w-3.5 h-3.5 accent-[var(--google-blue)] shrink-0 cursor-pointer mt-1 sm:mt-0"
+            data-profile-id="${escapeHtml(p.id)}"
+            aria-label="Select ${escapeHtml(p.displayName || p.id)}"
+            ${isSelected ? 'checked' : ''}
+          >
           ${isExpired ? `
             <span class="w-3.5 h-3.5 rounded-full shrink-0 bg-[var(--google-red)] pulse-dot-red mt-1 sm:mt-0"></span>
           ` : `
@@ -485,6 +495,97 @@ export function renderAccountsModalList() {
     return true;
   });
 
+  const activeIds = new Set(state.profiles.map(p => p.id));
+  for (const id of Array.from(selectedAccountIds)) {
+    if (!activeIds.has(id)) selectedAccountIds.delete(id);
+  }
+
+  const renderBatchBar = (visibleProfiles) => {
+    const bar = document.getElementById('accounts-batch-bar');
+    if (!bar) return;
+    const expiredIds = state.profiles.filter(p => p.status === 'expired').map(p => p.id);
+    const visibleIds = visibleProfiles.map(p => p.id);
+    const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => selectedAccountIds.has(id));
+    if (visibleIds.length === 0 && selectedAccountIds.size === 0 && expiredIds.length === 0) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          id="btn-accounts-select-visible"
+          class="google-btn-outlined px-2.5 py-1 text-[11px] font-medium cursor-pointer"
+        >
+          ${allVisibleSelected ? 'Clear Visible' : `Select All Visible (${visibleIds.length})`}
+        </button>
+        <label class="flex items-center gap-1.5 text-[11px] text-[var(--m3-on-surface-variant)] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            id="chk-accounts-batch-unshare"
+            class="w-3.5 h-3.5 accent-[var(--google-blue)] cursor-pointer"
+            ${batchUnshareEnabled ? 'checked' : ''}
+          >
+          <span>Unshare notebooks</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        ${selectedAccountIds.size > 0 ? `
+          <button
+            type="button"
+            id="btn-accounts-remove-selected"
+            class="google-btn-primary px-2.5 py-1 text-[11px] font-semibold bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white cursor-pointer"
+          >
+            Remove Selected (${selectedAccountIds.size})
+          </button>
+        ` : ''}
+        ${expiredIds.length > 0 ? `
+          <button
+            type="button"
+            id="btn-accounts-remove-expired"
+            class="google-btn-tonal px-2.5 py-1 text-[11px] font-semibold text-[var(--google-red)] bg-[var(--google-red-container)]/40 hover:bg-[var(--google-red-container)]/70 border border-[var(--google-red)]/30 cursor-pointer"
+          >
+            Remove All Expired (${expiredIds.length})
+          </button>
+        ` : ''}
+      </div>
+    `;
+
+    const selBtn = document.getElementById('btn-accounts-select-visible');
+    if (selBtn) {
+      selBtn.addEventListener('click', () => {
+        if (allVisibleSelected) {
+          visibleIds.forEach(id => selectedAccountIds.delete(id));
+        } else {
+          visibleIds.forEach(id => selectedAccountIds.add(id));
+        }
+        renderAccountsModalList();
+      });
+    }
+    const unshareChk = document.getElementById('chk-accounts-batch-unshare');
+    if (unshareChk) {
+      unshareChk.addEventListener('change', (e) => {
+        batchUnshareEnabled = !!e.target.checked;
+      });
+    }
+    const remSelBtn = document.getElementById('btn-accounts-remove-selected');
+    if (remSelBtn) {
+      remSelBtn.addEventListener('click', () => {
+        handleBatchDeleteAccounts(Array.from(selectedAccountIds), batchUnshareEnabled, remSelBtn);
+      });
+    }
+    const remExpBtn = document.getElementById('btn-accounts-remove-expired');
+    if (remExpBtn) {
+      remExpBtn.addEventListener('click', () => {
+        handleBatchDeleteAccounts(expiredIds, batchUnshareEnabled, remExpBtn);
+      });
+    }
+  };
+
+  renderBatchBar(filteredProfiles);
+
   if (filteredProfiles.length === 0) {
     container.innerHTML = `
       <div class="p-6 rounded-2xl m3-subcard text-center space-y-1.5">
@@ -529,6 +630,21 @@ export function renderAccountsModalList() {
   }
   container.innerHTML = sections.join('');
 
+  container.querySelectorAll('.chk-account-select').forEach(chk => {
+    chk.addEventListener('change', (e) => {
+      const pid = chk.getAttribute('data-profile-id');
+      if (!pid) return;
+      if (e.target.checked) {
+        selectedAccountIds.add(pid);
+      } else {
+        selectedAccountIds.delete(pid);
+      }
+      renderBatchBar(filteredProfiles);
+      const card = chk.closest('div.m3-subcard');
+      if (card) card.classList.toggle('ring-1', e.target.checked);
+      if (card) card.classList.toggle('ring-[var(--google-blue)]', e.target.checked);
+    });
+  });
   container.querySelectorAll('.btn-account-edit').forEach(btn => {
     btn.addEventListener('click', () => {
       state.editingProfileId = btn.getAttribute('data-profile-id');
@@ -922,5 +1038,54 @@ export async function handleDeleteAccount(profileId) {
     }
   } catch (err) {
     showToast('Error: ' + err.message, 'error');
+  }
+}
+
+export async function handleBatchDeleteAccounts(profileIds, unshare = true, triggerBtn = null) {
+  const uniqueIds = Array.from(new Set(profileIds || [])).filter(Boolean);
+  if (uniqueIds.length === 0) return;
+  const unshareNote = unshare
+    ? ' Fleet notebooks will be unshared in parallel in the background.'
+    : ' Shared notebook access will not be revoked.';
+  if (!confirm(`Remove ${uniqueIds.length} profile(s) in parallel?${unshareNote}`)) return;
+
+  const originalText = triggerBtn ? triggerBtn.textContent : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = 'Removing...';
+  }
+  try {
+    const res = await apiFetch('/api/profiles/batch-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        profileIds: uniqueIds,
+        unshare: !!unshare,
+        backgroundUnshare: true,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || `Batch delete failed (${res.status})`);
+    }
+    uniqueIds.forEach(id => selectedAccountIds.delete(id));
+    await loadProfiles();
+    await loadNotebooks();
+    renderAccountsModalList();
+    renderAccountPills();
+    renderNotebooksGrid();
+    const removedCount = Array.isArray(data.removedIds) ? data.removedIds.length : uniqueIds.length;
+    if (data.unshareStatus === 'running') {
+      showToast(`Removed ${removedCount} profile(s); unsharing in background`, 'info');
+    } else {
+      showToast(`Removed ${removedCount} profile(s)`, 'info');
+    }
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = originalText;
+    }
   }
 }
