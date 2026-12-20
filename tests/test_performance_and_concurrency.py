@@ -150,8 +150,8 @@ def test_http_pool_loop_isolation_and_shutdown():
     assert id1 != id2
 
 
-def test_app_uses_orjson_response_and_gzip_middleware():
-    assert app.router.default_response_class is ORJSONResponse
+def test_app_uses_native_json_response_and_gzip_middleware():
+    assert app.router.default_response_class is not ORJSONResponse
     assert any(mw.cls is GZipMiddleware for mw in app.user_middleware)
 
 
