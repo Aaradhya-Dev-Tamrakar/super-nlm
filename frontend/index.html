@@ -1459,7 +1459,24 @@
 
       <!-- Modal Body -->
       <div class="p-6 overflow-y-auto space-y-6 flex-1">
-        
+        <!-- Warm Worker Status Strip -->
+        <div id="usage-worker-status" class="px-4 py-2.5 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex items-center justify-between gap-3 flex-wrap text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="worker-status-dot" class="w-2 h-2 rounded-full bg-[var(--m3-on-surface-subtle)] shrink-0"></span>
+            <span class="font-semibold text-[var(--m3-on-surface)]">Warm Worker</span>
+            <span id="worker-status-summary" class="text-[11px] font-mono text-[var(--m3-on-surface-variant)] truncate">Checking...</span>
+          </div>
+          <button
+            id="btn-restart-worker"
+            type="button"
+            class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-[var(--m3-outline-variant)] text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container-high)] transition flex items-center gap-1.5 cursor-pointer shrink-0"
+            title="Restart the persistent notebooklm_tools RPC worker"
+          >
+            <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+            <span>Restart Worker</span>
+          </button>
+        </div>
+
         <!-- Fleet KPI Cockpit Banner (3 Cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <!-- Fleet Health -->

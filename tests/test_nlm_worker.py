@@ -407,3 +407,90 @@ def test_worker_telemetry_and_fleet_worker_endpoints(tmp_path: Path):
     assert body["cached_client_count"] == 1
     assert r_post.status_code == 200
     assert r_post.json()["restarted"] is True
+
+
+@pytest.mark.asyncio
+async def test_worker_drains_large_stderr_without_deadlock(tmp_path: Path):
+    script = tmp_path / "noisy_worker.py"
+    script.write_text(
+        """
+import json, sys
+for line in sys.stdin:
+    req = json.loads(line.strip())
+    for i in range(1200):
+        sys.stderr.write(f"stderr-spam-line-{i}-" + ("x" * 90) + "\\n")
+    sys.stderr.flush()
+    sys.stdout.write(json.dumps({"id": req["id"], "ok": True, "result": {"done": True}}) + "\\n")
+    sys.stdout.flush()
+""",
+        encoding="utf-8",
+    )
+    client = NlmWorkerClient(python_executable=sys.executable, entry_script=script)
+    try:
+        res = await client.call("noisy", timeout=5.0)
+        assert res == {"done": True}
+        stats = client.get_stats()
+        assert stats["recent_stderr"]
+        assert any("stderr-spam-line-" in line for line in stats["recent_stderr"])
+    finally:
+        client.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_drive_sync_get_notebook_sources_worker_and_fallback():
+    from backend import drive_sync_service as dss_mod
+    from backend.nlm import process as process_mod
+
+    svc = dss_mod.DriveSyncService()
+    fake_worker = AsyncMock()
+    fake_worker.is_available = lambda: True
+    fake_worker.call = AsyncMock(return_value=[{"id": "src-1", "title": "Notes.pdf"}])
+
+    with (
+        patch.object(dss_mod, "run_nlm_cmd", process_mod.run_nlm_cmd),
+        patch.object(dss_mod, "get_nlm_worker", return_value=fake_worker),
+    ):
+        items = await svc.get_notebook_sources("nb-1", "default")
+    assert items == [{"id": "src-1", "title": "Notes.pdf"}]
+
+    fake_worker.call = AsyncMock(side_effect=NlmWorkerError("worker down"))
+    mock_cli = AsyncMock(
+        return_value={"success": True, "stdout": json.dumps([{"id": "src-cli", "title": "CLI.pdf"}]), "stderr": ""}
+    )
+    with (
+        patch.object(dss_mod, "get_nlm_worker", return_value=fake_worker),
+        patch.object(dss_mod, "run_nlm_cmd", mock_cli),
+    ):
+        items_fb = await svc.get_notebook_sources("nb-1", "default")
+    assert items_fb == [{"id": "src-cli", "title": "CLI.pdf"}]
+    mock_cli.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_rotator_health_includes_worker_telemetry():
+    from mcp_server.rotator import AccountRotator
+
+    rot = AccountRotator()
+    with (
+        patch("mcp_server.rotator.get_profiles", new_callable=AsyncMock, return_value=[]),
+        patch("mcp_server.rotator.get_cli_profiles", new_callable=AsyncMock, return_value={}),
+    ):
+        health = await rot.check_all_profiles_health()
+
+    assert "worker" in health
+    assert "running" in health["worker"]
+    assert "recent_stderr" in health["worker"]
+
+
+def test_frontend_worker_status_strip_wiring():
+    from tests.frontend_helpers import read_frontend_js_sources
+
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+    js = read_frontend_js_sources()
+
+    assert 'id="usage-worker-status"' in html
+    assert 'id="btn-restart-worker"' in html
+    assert "/api/fleet/worker" in js
+    assert "/api/fleet/worker/restart" in js
+

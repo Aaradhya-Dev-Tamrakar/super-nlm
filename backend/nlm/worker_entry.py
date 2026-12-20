@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import threading
+import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -23,7 +24,8 @@ from notebooklm_tools.core.client import NotebookLMClient
 
 _WRITE_LOCK = threading.Lock()
 _CLIENT_LOCK = threading.Lock()
-_CLIENT_CACHE: dict[str, tuple[float, NotebookLMClient]] = {}
+_CLIENT_CACHE: dict[str, tuple[float, float, NotebookLMClient]] = {}
+_CLIENT_TTL_SEC = max(60.0, float(os.environ.get("SUPER_NLM_WORKER_CLIENT_TTL_SEC", "1800")))
 _MAX_WORKERS = max(4, min(16, int(os.environ.get("SUPER_NLM_FLEET_CONCURRENCY", "8")) * 2))
 
 
@@ -40,9 +42,17 @@ def _cookies_mtime(am: AuthManager) -> float:
     return -1.0
 
 
+def _close_client(client: NotebookLMClient | None) -> None:
+    if client is not None and hasattr(client, "close"):
+        with contextlib.suppress(Exception):
+            client.close()
+
+
 def _evict_client(profile_id: str) -> None:
     with _CLIENT_LOCK:
-        _CLIENT_CACHE.pop(profile_id, None)
+        entry = _CLIENT_CACHE.pop(profile_id, None)
+    if entry is not None:
+        _close_client(entry[2])
 
 
 def _get_client(profile_id: str) -> NotebookLMClient:
@@ -52,10 +62,17 @@ def _get_client(profile_id: str) -> NotebookLMClient:
         raise RuntimeError(f"Profile not found: {profile_id}")
 
     mtime = _cookies_mtime(am)
+    now_mono = time.monotonic()
+    expired_client: NotebookLMClient | None = None
     with _CLIENT_LOCK:
         cached = _CLIENT_CACHE.get(profile_id)
-        if cached is not None and cached[0] == mtime:
-            return cached[1]
+        if cached is not None:
+            cached_mtime, created_mono, cached_client = cached
+            if cached_mtime == mtime and (now_mono - created_mono) < _CLIENT_TTL_SEC:
+                return cached_client
+            _CLIENT_CACHE.pop(profile_id, None)
+            expired_client = cached_client
+    _close_client(expired_client)
 
     profile = am.load_profile(force_reload=True)
     client = NotebookLMClient(
@@ -64,7 +81,7 @@ def _get_client(profile_id: str) -> NotebookLMClient:
         session_id=profile.session_id,
     )
     with _CLIENT_LOCK:
-        _CLIENT_CACHE[profile_id] = (mtime, client)
+        _CLIENT_CACHE[profile_id] = (mtime, time.monotonic(), client)
     return client
 
 
@@ -248,6 +265,7 @@ def _op_worker_stats(_params: dict[str, Any]) -> dict[str, Any]:
         "pid": os.getpid(),
         "cached_clients": cached_profiles,
         "cached_client_count": len(cached_profiles),
+        "client_ttl_sec": _CLIENT_TTL_SEC,
     }
 
 
