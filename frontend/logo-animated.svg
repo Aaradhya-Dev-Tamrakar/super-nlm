@@ -14,7 +14,7 @@
   </style>
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="14" y1="20" x2="50" y2="44">
-      <stop offset="0" stop-color="#6dbfaa"/>
+      <stop offset="0" stop-color="#b79cff"/>
       <stop offset=".6" stop-color="#8ab4f8"/>
     </linearGradient>
   </defs>

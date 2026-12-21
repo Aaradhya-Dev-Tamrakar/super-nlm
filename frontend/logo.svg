@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Super-NLM">
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="14" y1="20" x2="50" y2="44">
-      <stop offset="0" stop-color="#6dbfaa"/>
+      <stop offset="0" stop-color="#b79cff"/>
       <stop offset=".6" stop-color="#8ab4f8"/>
     </linearGradient>
   </defs>
