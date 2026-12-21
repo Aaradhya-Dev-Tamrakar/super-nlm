@@ -269,8 +269,8 @@ export function showToast(message, type = 'info', action = null, dedupeKey = nul
   if (dedupeKey) {
     toast.setAttribute('data-toast-key', dedupeKey);
   }
-  const bg = type === 'error' ? 'bg-[var(--google-red-container)] border-[var(--google-red)]/40 text-[var(--google-red)]'
-           : type === 'success' ? 'bg-[var(--google-green-container)] border-[var(--google-green)]/40 text-[var(--google-green)]'
+  const bg = type === 'error' ? 'bg-[var(--google-red-container)] border-[color-mix(in_srgb,var(--google-red)_40%,transparent)] text-[var(--google-red)]'
+           : type === 'success' ? 'bg-[var(--google-green-container)] border-[color-mix(in_srgb,var(--google-green)_40%,transparent)] text-[var(--google-green)]'
            : 'bg-[var(--m3-surface-container-high)] border-[var(--m3-outline-variant)] text-[var(--m3-on-surface)]';
   const icon = type === 'error' ? 'alert-circle' : type === 'success' ? 'check-circle' : 'info';
 

@@ -96,7 +96,7 @@ export function renderChatMessageBubble(msg) {
   }
 
   const fallbackBadge = msg.handledByProFallback ? `
-    <div class="mb-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[var(--google-yellow)]/30">
+    <div class="mb-2.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)]">
       <i data-lucide="sparkles" class="w-3 h-3 text-[var(--google-yellow)]"></i>
       <span>${escapeHtml(msg.fallbackReason || 'Handled via Pro AI Fallback')}</span>
     </div>
@@ -115,11 +115,11 @@ export function renderChatMessageBubble(msg) {
         <div class="nlm-markdown">${formattedAnswer}</div>
         ${citationsHtml}
 
-        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--m3-outline-variant)]/60 text-[11px] text-[var(--m3-on-surface-subtle)]">
+        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] text-[11px] text-[var(--m3-on-surface-subtle)]">
           <span class="flex items-center gap-1.5 font-sans">
             <span class="w-1.5 h-1.5 rounded-full bg-[var(--google-green)]"></span>
             <span>Gemini Notebook Verified</span>
-            ${msg.executedProfileId ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--m3-surface-container)] text-[var(--google-blue)] border border-[var(--google-blue)]/20" title="Answered via account ${escapeHtml(msg.executedProfileId)}">via ${escapeHtml(msg.executedProfileId)}</span>` : ''}
+            ${msg.executedProfileId ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--m3-surface-container)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_20%,transparent)]" title="Answered via account ${escapeHtml(msg.executedProfileId)}">via ${escapeHtml(msg.executedProfileId)}</span>` : ''}
           </span>
           <button
             type="button"
@@ -191,7 +191,7 @@ export function renderLoaderBubble(notebookId) {
               Gemini Notebook is synthesizing...
             </span>
           </div>
-          <span id="loader-timer-${notebookId}" class="text-[11px] font-mono text-[var(--google-blue)] bg-[var(--google-blue-container)]/50 px-2 py-0.5 rounded-full font-medium">
+          <span id="loader-timer-${notebookId}" class="text-[11px] font-mono text-[var(--google-blue)] bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] px-2 py-0.5 rounded-full font-medium">
             0.0s
           </span>
         </div>
@@ -202,7 +202,7 @@ export function renderLoaderBubble(notebookId) {
           <div class="h-2.5 w-[60%] rounded-full google-skeleton"></div>
         </div>
 
-        <div class="flex items-center gap-2 pt-2 border-t border-[var(--m3-outline-variant)]/40">
+        <div class="flex items-center gap-2 pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)]">
           <div class="h-4 w-24 rounded-full google-skeleton"></div>
           <div class="h-4 w-28 rounded-full google-skeleton"></div>
         </div>
@@ -252,13 +252,13 @@ export function updateAllNotebookCardButtons() {
         </div>
         <span class="pointer-events-none text-[var(--google-blue)] font-medium">Synthesizing...</span>
       `;
-      btn.classList.add('border-[var(--google-blue)]/50', 'bg-[var(--google-blue-container)]/30');
+      btn.classList.add('border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)]', 'bg-[color-mix(in_srgb,var(--google-blue-container)_30%,transparent)]');
     } else {
       btn.innerHTML = `
         <i data-lucide="message-square" class="w-3.5 h-3.5 pointer-events-none"></i>
         <span class="pointer-events-none">Query</span>
       `;
-      btn.classList.remove('border-[var(--google-blue)]/50', 'bg-[var(--google-blue-container)]/30');
+      btn.classList.remove('border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)]', 'bg-[color-mix(in_srgb,var(--google-blue-container)_30%,transparent)]');
     }
   });
   if (window.lucide) lucide.createIcons();
@@ -599,7 +599,7 @@ export function handleQueryFailure(notebookId, profileId, title, errorMsg) {
     const thread = document.getElementById('chat-thread');
     if (thread) {
       const errEl = document.createElement('div');
-      errEl.className = 'p-3.5 rounded-2xl bg-[var(--google-red-container)]/30 border border-[var(--google-red)]/30 text-[var(--google-red)] text-xs animate-m3-enter flex items-center gap-2';
+      errEl.className = 'p-3.5 rounded-2xl bg-[color-mix(in_srgb,var(--google-red-container)_30%,transparent)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] text-[var(--google-red)] text-xs animate-m3-enter flex items-center gap-2';
       errEl.innerHTML = `
         <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
         <span>Query failed: ${escapeHtml(errorMsg)}</span>

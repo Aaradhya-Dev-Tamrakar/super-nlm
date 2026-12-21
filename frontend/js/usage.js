@@ -308,13 +308,13 @@ export function renderUsageModal() {
     const weeklyCountdown = formatResetCountdown(weekly.resets_at);
 
     let rollingColorClass = 'healthy';
-    let statusBadge = '<span class="text-[10px] font-medium text-[var(--google-green)] bg-[var(--google-green-container)]/50 px-2 py-0.5 rounded-full flex items-center gap-1 border border-[var(--google-green)]/20"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-green)]"></span>Ready</span>';
+    let statusBadge = '<span class="text-[10px] font-medium text-[var(--google-green)] bg-[color-mix(in_srgb,var(--google-green-container)_50%,transparent)] px-2 py-0.5 rounded-full flex items-center gap-1 border border-[color-mix(in_srgb,var(--google-green)_20%,transparent)]"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-green)]"></span>Ready</span>';
     if (rollingUsed >= 90) {
       rollingColorClass = 'critical';
-      statusBadge = '<span class="text-[10px] font-medium text-[var(--google-red)] bg-[var(--google-red-container)]/50 px-2 py-0.5 rounded-full flex items-center gap-1 border border-[var(--google-red)]/20"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-red)]"></span>Throttled</span>';
+      statusBadge = '<span class="text-[10px] font-medium text-[var(--google-red)] bg-[color-mix(in_srgb,var(--google-red-container)_50%,transparent)] px-2 py-0.5 rounded-full flex items-center gap-1 border border-[color-mix(in_srgb,var(--google-red)_20%,transparent)]"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-red)]"></span>Throttled</span>';
     } else if (rollingUsed >= 70) {
       rollingColorClass = 'warning';
-      statusBadge = '<span class="text-[10px] font-medium text-[var(--google-yellow)] bg-[var(--google-yellow-container)]/50 px-2 py-0.5 rounded-full flex items-center gap-1 border border-[var(--google-yellow)]/20"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-yellow)]"></span>Moderate</span>';
+      statusBadge = '<span class="text-[10px] font-medium text-[var(--google-yellow)] bg-[color-mix(in_srgb,var(--google-yellow-container)_50%,transparent)] px-2 py-0.5 rounded-full flex items-center gap-1 border border-[color-mix(in_srgb,var(--google-yellow)_20%,transparent)]"><span class="w-1.5 h-1.5 rounded-full bg-[var(--google-yellow)]"></span>Moderate</span>';
     }
 
     return `
@@ -333,7 +333,7 @@ export function renderUsageModal() {
                   ${escapeHtml(p.profile_id)}
                 </span>
                 ${isDefaultPro ? `
-                  <span class="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[var(--google-yellow)]/30 flex items-center gap-0.5">
+                  <span class="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] flex items-center gap-0.5">
                     <i data-lucide="star" class="w-2.5 h-2.5 fill-current"></i> Default Pro
                   </span>
                 ` : ''}
@@ -358,7 +358,7 @@ export function renderUsageModal() {
         </div>
 
         <!-- 24-Hour Rolling Quota Section -->
-        <div class="p-3 rounded-xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/60 space-y-2">
+        <div class="p-3 rounded-xl bg-[var(--m3-surface-container)] border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="font-medium text-[var(--m3-on-surface)] flex items-center gap-1.5">
               <i data-lucide="clock" class="w-3.5 h-3.5 text-[var(--google-blue)]"></i>
@@ -404,7 +404,7 @@ export function renderUsageModal() {
         </div>
 
         <!-- Quick Action Row -->
-        <div class="pt-2 border-t border-[var(--m3-outline-variant)]/60 flex items-center justify-between">
+        <div class="pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between">
           <button
             type="button"
             class="btn-usage-filter-notebooks text-[11px] text-[var(--google-blue)] hover:underline font-medium cursor-pointer flex items-center gap-1"

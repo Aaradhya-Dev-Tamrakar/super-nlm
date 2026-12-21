@@ -97,8 +97,8 @@ export async function loadFolderMappingStatus(notebookId) {
         typeBadge.classList.remove('hidden');
         typeBadge.textContent = data.mapping.folder_type === 'drive_web' ? 'Google Drive Web' : 'Local Folder';
         typeBadge.className = data.mapping.folder_type === 'drive_web'
-          ? 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[var(--google-blue)]/40 bg-[var(--google-blue-container)]/20 text-[var(--google-blue)]'
-          : 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[var(--google-green)]/40 bg-[var(--google-green-container)]/20 text-[var(--google-green)]';
+          ? 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--google-blue)_40%,transparent)] bg-[color-mix(in_srgb,var(--google-blue-container)_20%,transparent)] text-[var(--google-blue)]'
+          : 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--google-green)_40%,transparent)] bg-[color-mix(in_srgb,var(--google-green-container)_20%,transparent)] text-[var(--google-green)]';
       }
       if (lastScannedEl && data.mapping.last_scanned) {
         const d = new Date(data.mapping.last_scanned);
@@ -212,7 +212,7 @@ export function renderFolderStatusUI(data) {
     const sizeStr = file.size_bytes ? `${Math.round(file.size_bytes / 1024)} KB` : '';
 
     return `
-      <div class="p-3 flex items-center justify-between gap-3 hover:bg-[var(--m3-surface-container-high)]/60 transition ${isNew ? 'bg-[var(--google-blue-container)]/5' : ''}">
+      <div class="p-3 flex items-center justify-between gap-3 hover:bg-[color-mix(in_srgb,var(--m3-surface-container-high)_60%,transparent)] transition ${isNew ? 'bg-[color-mix(in_srgb,var(--google-blue-container)_5%,transparent)]' : ''}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <input
             type="checkbox"
