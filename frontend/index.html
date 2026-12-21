@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Super-Gemini Notebook | Unified Multi-Account Studio</title>
   
-  <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=2">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -43,7 +43,7 @@
   <!-- Markdown & HTML Sanitizer -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=2.2">
+  <link rel="stylesheet" href="/static/style.css?v=2.13">
 </head>
 <body class="min-h-[100dvh] font-sans antialiased flex flex-col selection:bg-[#8ab4f8]/30">
 
@@ -58,24 +58,24 @@
           id="btn-toggle-sidebar"
           type="button"
           title="Toggle Left Sidebar ([)"
-          class="google-btn-outlined p-2 flex items-center justify-center text-xs transition cursor-pointer"
+          class="nav-icon-btn cursor-pointer"
           aria-label="Toggle Left Sidebar"
         >
-          <i data-lucide="panel-left" id="sidebar-toggle-icon" class="w-4 h-4 text-[var(--m3-on-surface-variant)]"></i>
+          <i data-lucide="panel-left" id="sidebar-toggle-icon" class="w-4 h-4"></i>
         </button>
 
         <img src="/static/logo-animated.svg" alt="" class="w-8 h-8 shrink-0">
         <div class="flex items-center gap-1.5">
-          <span class="text-[15px] sm:text-[16px] font-semibold tracking-tight text-[var(--m3-on-surface)]">
+          <span class="text-[15px] sm:text-[16px] font-medium tracking-[-0.02em] text-[var(--m3-on-surface)]">
             Super-Gemini Notebook
           </span>
-          <span class="text-[10px] font-medium text-[var(--google-blue)] px-2 py-0.5 rounded-full bg-[var(--google-blue-container)]/80 border border-[var(--google-blue)]/20 font-mono hidden sm:inline-block">Hub v2.0</span>
+          <span class="text-[10px] font-medium text-[var(--accent)] px-2 py-0.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/25 font-mono hidden sm:inline-block">Hub v2.0</span>
         </div>
       </div>
 
       <!-- Google Pill Search Bar -->
       <div class="flex-1 max-w-md xl:max-w-lg relative hidden md:block mx-1">
-        <div class="google-search-pill flex items-center px-3.5 py-1.5 gap-2.5 cursor-text">
+        <div class="google-search-pill flex items-center px-4 py-2 gap-2.5 cursor-text">
           <i data-lucide="search" class="w-4 h-4 text-[var(--m3-on-surface-subtle)] shrink-0"></i>
           <input
             type="text"
@@ -133,15 +133,17 @@
           <span>Accounts (<span id="accounts-count">1</span>)</span>
         </button>
 
+        <span class="h-5 w-px bg-[var(--m3-outline-variant)] mx-0.5 hidden sm:block" aria-hidden="true"></span>
+
         <!-- Right Sidebar Toggle Button (Fleet Tools Panel) -->
         <button
           id="btn-toggle-right-sidebar"
           type="button"
           title="Toggle Fleet Tools Panel (])"
-          class="google-btn-outlined p-2 flex items-center justify-center text-xs transition cursor-pointer"
+          class="nav-icon-btn cursor-pointer"
           aria-label="Toggle Fleet Tools Panel"
         >
-          <i data-lucide="panel-right" id="sidebar-right-toggle-icon" class="w-4 h-4 text-[var(--m3-on-surface-variant)]"></i>
+          <i data-lucide="panel-right" id="sidebar-right-toggle-icon" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
@@ -159,7 +161,7 @@
   <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full flex flex-col lg:flex-row gap-6 relative z-10">
 
     <!-- LEFT DRAWER / SYSTEM PANEL -->
-    <aside id="workspace-sidebar" class="w-full lg:w-64 shrink-0 transition-all duration-300 space-y-4">
+    <aside id="workspace-sidebar" class="w-full lg:w-64 shrink-0 space-y-4">
       
       <!-- Compact Operational Card -->
       <div class="m3-card p-3.5 space-y-3">
@@ -345,7 +347,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[var(--m3-outline-variant)]/60">
           <!-- Category / Study Filter Chips -->
           <div class="flex items-center gap-1.5 flex-wrap shrink-0" id="category-pills-container">
-            <!-- Populated with M3 chips: "All", "🎓 Study Courses (6)", "🔬 Projects" -->
+            <!-- Populated with chips: "All", "Study Courses (6)", "Projects" -->
           </div>
 
           <!-- Metrics and Active Filter Label -->
@@ -581,7 +583,7 @@
     </main>
 
     <!-- RIGHT DRAWER / FLEET TOOLS PANEL -->
-    <aside id="workspace-right-sidebar" class="w-full lg:w-60 xl:w-64 shrink-0 transition-all duration-300 space-y-4">
+    <aside id="workspace-right-sidebar" class="w-full lg:w-60 xl:w-64 shrink-0 space-y-4">
       
       <!-- Operational Tools Card -->
       <div class="m3-card p-3.5 space-y-3">
@@ -2049,7 +2051,7 @@
     <section class="fleet-progress"><label for="fleet-history">Saved download batches</label><select id="fleet-history" name="fleet-history"><option value="">Choose a batch</option></select><div id="fleet-batch-status" aria-live="polite"></div><progress id="fleet-progress" max="1" value="0" aria-label="Downloaded artifacts"></progress><div class="fleet-actions"><button id="fleet-resume" type="button">Resume / sync missing</button><button id="fleet-pause" type="button">Pause downloads</button><button id="fleet-open-folder" type="button">Open folder</button><button id="fleet-download-generated" type="button" hidden><i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i><span>Download last generation batch</span></button></div><div id="fleet-results"></div></section>
     <details><summary>Generation queue controls</summary><div class="fleet-actions"><button type="button" data-fleet-queue="pause">Pause dispatch</button><button type="button" data-fleet-queue="resume">Resume dispatch</button><button type="button" data-fleet-queue="retry-failed">Retry failed jobs</button><button type="button" data-fleet-queue="clear-failed-history">Clear failed history</button></div></details>
   </dialog>
-  <link rel="stylesheet" href="/static/fleet.css?v=2">
+  <link rel="stylesheet" href="/static/fleet.css?v=3">
   <script defer src="/static/fleet.js?v=4"></script>
 </body>
 </html>

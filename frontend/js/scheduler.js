@@ -337,7 +337,7 @@ export async function loadSchedulerQueue(showAnimation = false) {
           const filename = job.download_filename || 'download.bin';
 
           showToast(
-            `🎬 ${artLabel} Ready: "${targetTitle}" downloaded to downloads/`,
+            `${artLabel} Ready: "${targetTitle}" downloaded to downloads/`,
             'success',
             {
               label: 'Open File',
@@ -617,7 +617,7 @@ export async function handleExecuteBatchSchedule() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
-    showToast(`✅ Successfully queued ${data.total_queued} generation job(s) across fleet accounts!`, 'success');
+    showToast(`Queued ${data.total_queued} generation job(s) across fleet accounts.`, 'success');
     switchSchedulerTab('queue');
     loadSchedulerQueue(true);
   } catch (e) {

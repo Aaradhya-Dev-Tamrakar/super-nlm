@@ -33,7 +33,7 @@ export function createPill({ id, label, count, color, isActive, isPro, isExpired
 
   btn.className = `${baseClasses} ${activeClasses} ${expiredClasses}`;
   if (isExpired) {
-    btn.title = `⚠️ Auth Expired for ${label} (${email || ''})${lastError ? ` - ${lastError}` : ''}. Click to filter or relogin.`;
+    btn.title = `Auth Expired for ${label} (${email || ''})${lastError ? ` - ${lastError}` : ''}. Click to filter or relogin.`;
   } else if (isPro) {
     btn.title = `${label} (${email || ''}) • Gemini Pro AI Tier`;
   }
@@ -49,7 +49,7 @@ export function createPill({ id, label, count, color, isActive, isPro, isExpired
   if (isExpired) {
     badgeHtml = `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[var(--google-red)]/30 flex items-center gap-0.5"><i data-lucide="alert-circle" class="w-2.5 h-2.5"></i> EXPIRED</span>`;
   } else if (isPro && id !== 'all') {
-    badgeHtml = `<span class="text-[10px] text-[var(--google-yellow)] shrink-0" title="Pro AI Tier">✨</span>`;
+    badgeHtml = `<span class="text-[10px] text-[var(--google-yellow)] shrink-0 inline-flex items-center" title="Pro AI Tier"><i data-lucide="sparkles" class="w-3 h-3"></i></span>`;
   }
 
   btn.innerHTML = `
@@ -215,7 +215,7 @@ export function renderSidebarAccounts() {
           ` : `
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${p.color || '#8ab4f8'};"></span>
           `}
-          <span class="truncate text-left ${isExpired ? 'text-[var(--google-red)] font-medium' : ''}" title="${escapeHtml(p.displayName || p.id)} (${escapeHtml(p.email || '')})${isExpired ? ' - ⚠️ Auth Expired! Click to relogin' : ''}">${escapeHtml(p.displayName || p.id)}</span>
+          <span class="truncate text-left ${isExpired ? 'text-[var(--google-red)] font-medium' : ''}" title="${escapeHtml(p.displayName || p.id)} (${escapeHtml(p.email || '')})${isExpired ? ' - Auth Expired. Click to relogin' : ''}">${escapeHtml(p.displayName || p.id)}</span>
           ${isExpired ? `
             <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--google-red-container)] text-[var(--google-red)] border border-[var(--google-red)]/30 shrink-0 flex items-center gap-0.5" title="Google session expired">
               <i data-lucide="alert-triangle" class="w-2.5 h-2.5"></i> EXPIRED
@@ -643,9 +643,9 @@ export function renderNotebooksGrid() {
     }
 
     if (state.activeCategoryFilter === 'study') {
-      filterLabel.textContent = `🎓 Study Courses • ${accountName}`;
+      filterLabel.textContent = `Study Courses • ${accountName}`;
     } else if (state.activeCategoryFilter === 'projects') {
-      filterLabel.textContent = `🔬 Projects • ${accountName}`;
+      filterLabel.textContent = `Projects • ${accountName}`;
     } else {
       filterLabel.textContent = accountName;
     }

@@ -4,7 +4,7 @@ import { partitionProfilesByTier, renderAccountPills, renderCategoryChips, rende
 import { state } from './state.js';
 import { escapeHtml, openModal, showToast } from './ui.js';
 
-const PROFILE_COLOR_PRESETS = ['#8ab4f8', '#81c995', '#fdd663', '#f28b82', '#c58af9', '#78d9ec', '#ff8bc9', '#f9ab00'];
+const PROFILE_COLOR_PRESETS = ['#8ab4f8', '#6dbfaa', '#81c995', '#fdd663', '#f28b82', '#5b9bd5', '#78d9ec', '#fb923c'];
 const selectedAccountIds = new Set();
 let batchUnshareEnabled = true;
 
