@@ -290,9 +290,9 @@ def register_tools(server: MCPServer):
 
         Args:
             notebook_ids: List of notebook UUIDs to generate artifacts for.
-            artifact_type: Type of artifact ('video', 'audio', 'report', 'quiz', 'flashcards', 'mindmap', 'slides'). Default: 'video'.
-            format_option: Format option (e.g., 'cinematic', 'explainer', 'deep_dive', 'study-guide'). Default: 'cinematic'.
-            style: Visual style for videos ('auto_select', 'whiteboard', 'anime', etc.). Default: 'auto_select'.
+            artifact_type: Type of artifact ('video', 'audio', 'report', 'quiz', 'flashcards', 'mindmap', 'slides', 'infographic', 'data-table', 'comic'). Default: 'video'.
+            format_option: Format option (e.g., 'cinematic', 'explainer', 'deep_dive', 'study-guide', or comic length/orientation: 'one_page', 'medium', 'long', 'landscape', 'portrait'). Default: 'cinematic'.
+            style: Visual style for videos ('auto_select', 'whiteboard', 'anime', etc.) or comics ('default', 'watercolor', 'kawaii', 'fantasy'). Default: 'auto_select'.
             custom_prompt: Optional focus steering prompt or creative instruction.
             quantity: Optional question count (for quizzes).
             difficulty: Optional difficulty ('easy', 'medium', 'hard').

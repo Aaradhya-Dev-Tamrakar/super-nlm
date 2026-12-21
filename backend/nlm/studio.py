@@ -69,6 +69,15 @@ async def create_studio_artifact(
             args.extend(["--focus", custom_prompt])
         if artifact_type_lower == "slides" and format_option:
             args.extend(["--format", format_option])
+    elif artifact_type_lower == "comic":
+        if format_option in ("one_page", "medium", "long"):
+            args.extend(["--length", format_option])
+        elif format_option in ("landscape", "portrait"):
+            args.extend(["--orientation", format_option])
+        if style and style != "auto_select":
+            args.extend(["--style", style])
+        if custom_prompt:
+            args.extend(["--focus", custom_prompt])
     elif artifact_type_lower == "mindmap" and custom_prompt:
         args.extend(["--title", custom_prompt])
     elif artifact_type_lower == "data-table":
@@ -133,6 +142,7 @@ async def download_studio_artifact(
         "report": "report",
         "slides": "slide-deck",
         "infographic": "infographic",
+        "comic": "comic",
         "mindmap": "mind-map",
         "quiz": "quiz",
         "flashcards": "flashcards",
@@ -141,7 +151,7 @@ async def download_studio_artifact(
     cmd_type = cmd_type_map.get(artifact_type_lower, artifact_type_lower)
     # Download commands lack --profile; select the account only in this child process.
     args = ["download", cmd_type, notebook_id, "--output", output_filepath]
-    if artifact_type_lower in ("audio", "video", "slides", "infographic"):
+    if artifact_type_lower in ("audio", "video", "slides", "infographic", "comic"):
         args.append("--no-progress")
     if artifact_type_lower in ("quiz", "flashcards"):
         args.extend(["--format", "markdown"])

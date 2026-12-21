@@ -36,6 +36,7 @@ EXTENSIONS = {
     "flashcards": ".md",
     "mindmap": ".json",
     "infographic": ".png",
+    "comic": ".pdf",
     "data-table": ".csv",
 }
 
