@@ -341,3 +341,24 @@ export function fallbackCopyText(text, callback) {
     console.warn('Fallback copy failed:', err);
   }
 }
+
+function initAnimatedLogoHover() {
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion) return;
+  document.querySelectorAll('img[src*="logo-animated.svg"]').forEach((img) => {
+    const baseSrc = (img.getAttribute('src') || '/static/logo-animated.svg').split('?')[0];
+    let replaying = false;
+    img.addEventListener('mouseenter', () => {
+      if (replaying) return;
+      replaying = true;
+      img.src = `${baseSrc}?r=${Date.now()}`;
+      setTimeout(() => { replaying = false; }, 1450);
+    });
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAnimatedLogoHover, { once: true });
+} else {
+  initAnimatedLogoHover();
+}
