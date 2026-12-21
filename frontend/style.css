@@ -1545,11 +1545,13 @@ html.dark .auth-alert-banner {
     transform: scale(1.06);
   }
 
-  img[src*="logo.svg"] {
+  img[src*="logo.svg"],
+  img[src*="logo-animated.svg"] {
     transition: transform 320ms cubic-bezier(0.2, 0.75, 0.25, 1);
   }
 
-  img[src*="logo.svg"]:hover {
+  img[src*="logo.svg"]:hover,
+  img[src*="logo-animated.svg"]:hover {
     transform: scale(1.05);
   }
 }
