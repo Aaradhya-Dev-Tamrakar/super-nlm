@@ -237,7 +237,7 @@ export async function handleSyncAll() {
     const expiredProfiles = state.profiles.filter(p => p.status === 'expired');
     if (expiredProfiles.length > 0) {
       const names = expiredProfiles.map(p => p.displayName || p.id).join(', ');
-      showToast(`⚠️ Sync notice: Auth expired for ${names}. Re-login required.`, 'error', 8000);
+      showToast(`Sync notice: Auth expired for ${names}. Re-login required.`, 'error', 8000);
     } else {
       showToast(`Synced ${synced.length} notebooks across ${state.profiles.length} accounts (${elapsed}s)`, 'success');
     }

@@ -316,7 +316,7 @@ export function openChatModal(notebookId, profileId, title) {
   if (profileSelect) {
     profileSelect.innerHTML = state.profiles.map(p => {
       const isSelected = p.id === initialProfileId;
-      const tierLabel = (p.isDefaultPro || p.tier === 'pro') ? 'PRO AI ⭐' : 'Standard';
+      const tierLabel = (p.isDefaultPro || p.tier === 'pro') ? 'PRO AI' : 'Standard';
       return `<option value="${p.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(p.displayName || p.id)} (${tierLabel})</option>`;
     }).join('');
 

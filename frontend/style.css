@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Super-NLM Hub | Google Material Design 3 & Gemini Notebook Theme
-   Comprehensive Google Light / Dark / System Color Systems
+   Super-NLM Hub | fuse.ai & Material 3 Blue Theme
+   Pure #ffffff light canvas, crisp blue accent, teal live detail (no violet)
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
@@ -8,50 +8,74 @@
 :root {
   --font-google: 'Google Sans', 'Google Sans Text', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --font-mono: 'Roboto Mono', 'JetBrains Mono', monospace;
-  
+
   /* -------------------------------------------------------------
-     GOOGLE MATERIAL 3 LIGHT PALETTE (Default)
-     Matched to Google One & Google Gemini Web UI
+     FUSE.AI / BIASAPERTURE LIGHT PALETTE (Pure White Canvas)
      ------------------------------------------------------------- */
-  --m3-surface: #ffffff;
+  --bg: #ffffff;
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f4ff;
+  --panel: #ffffff;
+  --raised: #f1f4ff;
+  --heading: #141518;
+  --text: #141518;
+  --muted: #55585f;
+  --accent: #1d4bff;
+  --accent-fill: #1d4bff;
+  --on-accent: #ffffff;
+  --accent-edge: #1d4bff;
+  --accent-soft: #f1f4ff;
+  --accent-2: #0b6b63;
+  --ok: #15803d;
+  --warn: #b06000;
+  --error: #b3261e;
+  --info: #1d4bff;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --control-border: #cbd5e1;
+  --divider: #e2e8f0;
+
+  /* Semantic Surface Tokens */
+  --m3-surface: var(--bg-canvas);
   --m3-surface-dim: #f8fafd;
   --m3-surface-container-lowest: #ffffff;
   --m3-surface-container-low: #f8fafd;
-  --m3-surface-container: #ffffff;
-  --m3-surface-container-high: #f0f4f9;
-  --m3-surface-container-highest: #e9eef6;
-  
+  --m3-surface-container: var(--bg-surface);
+  --m3-surface-container-high: var(--bg-subtle);
+  --m3-surface-container-highest: #e5ebff;
+
   /* Content & Typography Colors */
-  --m3-on-surface: #1f1f1f;
-  --m3-on-surface-variant: #444746;
-  --m3-on-surface-subtle: #5f6368;
-  
-  /* Google 4-Color Accents (Light) */
-  --google-blue: #0b57d0;
-  --google-blue-container: #c2e7ff;
-  --google-blue-on-container: #001d35;
-  --google-blue-hover: #0842a0;
+  --m3-on-surface: var(--text);
+  --m3-on-surface-variant: #55585f;
+  --m3-on-surface-subtle: #6b6e75;
 
-  --google-green: #146c2e;
-  --google-green-container: #c4eed0;
-  --google-green-on-container: #072711;
+  /* Accent Tokens (fuse.ai cobalt blue primary, teal secondary) */
+  --google-blue: var(--accent);
+  --google-blue-container: var(--accent-soft);
+  --google-blue-on-container: var(--accent);
+  --google-blue-hover: #1437d6;
 
-  --google-yellow: #8f6200;
-  --google-yellow-container: #feefc3;
-  --google-yellow-on-container: #241a00;
+  --google-green: var(--accent-2);
+  --google-green-container: #d3ece9;
+  --google-green-on-container: #063d38;
 
-  --google-red: #b3261e;
+  --google-yellow: var(--warn);
+  --google-yellow-container: #fef7e0;
+  --google-yellow-on-container: #4a2a00;
+
+  --google-red: var(--error);
   --google-red-container: #f9dedc;
   --google-red-on-container: #410e0b;
 
   /* Outlines & Dividers */
-  --m3-outline: #747775;
-  --m3-outline-variant: #e1e3e1;
+  --m3-outline: var(--control-border);
+  --m3-outline-variant: var(--divider);
 
   /* Shadows & Elevation */
-  --m3-shadow-card: 0 1px 2px 0 rgba(60, 64, 67, 0.1), 0 1px 3px 1px rgba(60, 64, 67, 0.06);
-  --m3-shadow-card-hover: 0 1px 3px 0 rgba(60, 64, 67, 0.2), 0 4px 8px 3px rgba(60, 64, 67, 0.1);
-  --m3-dialog-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  --m3-shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --m3-shadow-card-hover: 0 10px 28px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --m3-dialog-shadow: 0 16px 40px rgba(20, 21, 24, 0.14);
 
   /* Physics Timing (Material 3 Motion Tokens) */
   --ease-m3: cubic-bezier(0.2, 0.0, 0.0, 1.0);
@@ -61,49 +85,74 @@
 }
 
 /* -------------------------------------------------------------
-   GOOGLE MATERIAL 3 DARK PALETTE (html.dark)
-   Matched to Google Drive & Google Account Dark UI
+   FUSE.AI / GEMINI MIDNIGHT DARK PALETTE (html.dark)
+   Deep OLED-near-black canvas with soft midnight-cobalt radial aura
    ------------------------------------------------------------- */
 html.dark {
-  --m3-surface: #131314;
-  --m3-surface-dim: #0e0e0f;
-  --m3-surface-container-lowest: #0b0b0c;
-  --m3-surface-container-low: #1e1f20;
-  --m3-surface-container: #1e1f20;
-  --m3-surface-container-high: #282a2d;
-  --m3-surface-container-highest: #333538;
-  
+  --bg: #14171f;
+  --bg-canvas: #14171f;
+  --bg-surface: #1b1f29;
+  --bg-subtle: #242936;
+  --panel: #1b1f29;
+  --raised: #242936;
+  --heading: #f5f7fb;
+  --text: #eef0f5;
+  --muted: #a6aec0;
+  --accent: #79a6ff;
+  --accent-fill: #1d4bff;
+  --on-accent: #ffffff;
+  --accent-edge: #1d4bff;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-2: #6dbfaa;
+  --ok: #4ade80;
+  --warn: #fdd663;
+  --error: #f28b82;
+  --info: #79a6ff;
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --control-border: rgba(255, 255, 255, 0.18);
+  --divider: rgba(255, 255, 255, 0.10);
+
+  /* Semantic Surface Tokens */
+  --m3-surface: var(--bg-canvas);
+  --m3-surface-dim: #10131a;
+  --m3-surface-container-lowest: #10131a;
+  --m3-surface-container-low: #171a24;
+  --m3-surface-container: var(--bg-surface);
+  --m3-surface-container-high: var(--bg-subtle);
+  --m3-surface-container-highest: #2e3445;
+
   /* Content & Typography Colors */
-  --m3-on-surface: #e3e3e3;
-  --m3-on-surface-variant: #c4c7c5;
-  --m3-on-surface-subtle: #8e918f;
-  
-  /* Google 4-Color Accents (Dark) */
-  --google-blue: #8ab4f8;
-  --google-blue-container: #004a77;
-  --google-blue-on-container: #c2e7ff;
-  --google-blue-hover: #aecbfa;
+  --m3-on-surface: var(--text);
+  --m3-on-surface-variant: #c4cbd8;
+  --m3-on-surface-subtle: var(--muted);
 
-  --google-green: #81c995;
-  --google-green-container: #0f5223;
-  --google-green-on-container: #c4eed0;
+  /* Accent Tokens (fuse.ai cobalt blue primary, teal secondary) */
+  --google-blue: var(--accent);
+  --google-blue-container: var(--accent-soft);
+  --google-blue-on-container: #dbeafe;
+  --google-blue-hover: #1437d6;
 
-  --google-yellow: #fdd663;
-  --google-yellow-container: #473a00;
+  --google-green: var(--accent-2);
+  --google-green-container: rgba(109, 191, 170, 0.16);
+  --google-green-on-container: #c7eae1;
+
+  --google-yellow: var(--warn);
+  --google-yellow-container: rgba(253, 214, 99, 0.14);
   --google-yellow-on-container: #ffe088;
 
-  --google-red: #f28b82;
-  --google-red-container: #601410;
+  --google-red: var(--error);
+  --google-red-container: rgba(242, 139, 130, 0.14);
   --google-red-on-container: #fce8e6;
 
   /* Outlines & Dividers */
-  --m3-outline: #444746;
-  --m3-outline-variant: #282a2d;
+  --m3-outline: var(--control-border);
+  --m3-outline-variant: var(--divider);
 
   /* Shadows & Elevation */
-  --m3-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --m3-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.5);
-  --m3-dialog-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+  --m3-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.42);
+  --m3-shadow-card-hover: 0 12px 32px rgba(0, 0, 0, 0.56);
+  --m3-dialog-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
 }
 
 * {
@@ -118,6 +167,92 @@ body {
   position: relative;
   min-height: 100dvh;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html:not(.dark) body {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 52% 46%, rgba(147, 197, 253, 0.30) 0%, rgba(191, 219, 254, 0.16) 44%, transparent 76%),
+    radial-gradient(ellipse 50% 42% at 52% 100%, rgba(59, 130, 246, 0.14) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
+html:not(.dark) .google-app-bar {
+  background-color: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06), 0 4px 20px rgba(15, 23, 42, 0.03);
+}
+
+html:not(.dark) .m3-card {
+  background-color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html:not(.dark) .m3-card:hover {
+  background-color: rgba(255, 255, 255, 0.96);
+  border-color: rgba(29, 75, 255, 0.22);
+}
+
+html:not(.dark) .m3-subcard,
+html:not(.dark) .agenda-card {
+  background-color: rgba(248, 250, 253, 0.88);
+  border-color: rgba(15, 23, 42, 0.07);
+}
+
+html:not(.dark) .google-search-pill {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .google-search-pill:hover {
+  background-color: #ffffff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.09);
+}
+
+html.dark body {
+  background-color: #14171f;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 52% 48%, rgba(29, 75, 255, 0.16) 0%, rgba(29, 75, 255, 0.08) 46%, transparent 78%),
+    radial-gradient(ellipse 48% 42% at 52% 100%, rgba(56, 139, 253, 0.12) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
+html.dark .google-app-bar {
+  background-color: rgba(20, 23, 31, 0.82);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .m3-card {
+  background-color: rgba(27, 31, 41, 0.88);
+  border-color: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html.dark .m3-card:hover {
+  background-color: rgba(36, 41, 54, 0.94);
+  border-color: rgba(121, 166, 255, 0.3);
+}
+
+html.dark .m3-subcard {
+  background-color: rgba(36, 41, 54, 0.82);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+html.dark .agenda-card {
+  background-color: rgba(36, 41, 54, 0.88);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html.dark .google-search-pill {
+  background-color: rgba(30, 33, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 /* Google-style subtle scrollbar */
@@ -147,17 +282,56 @@ body {
   scrollbar-width: none;
 }
 
+/* fuse.ai Typography (weight 500, tight tracking) & Eyebrow Kicker */
+h1 {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.eyebrow-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--m3-on-surface-subtle);
+}
+
+.eyebrow-kicker::before {
+  content: '';
+  display: inline-block;
+  width: 22px;
+  height: 1.5px;
+  background-color: var(--accent);
+  border-radius: 999px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 /* Google Workspace App Bar */
 .google-app-bar {
   background-color: var(--m3-surface);
   border-bottom: 1px solid var(--m3-outline-variant);
 }
 
-/* Material 3 Elevated Card */
+/* Material 3 / fuse.ai Elevated Card (20px radius) */
 .m3-card {
   background-color: var(--m3-surface-container);
   border: 1px solid var(--m3-outline-variant);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: var(--m3-shadow-card);
   transition: transform 0.2s var(--ease-m3-expressive), 
               background-color 0.2s ease, 
@@ -181,22 +355,22 @@ body {
 }
 
 .m3-card.selected {
-  background-color: rgba(11, 87, 208, 0.08);
-  border-color: var(--google-blue);
-  box-shadow: 0 0 0 1px var(--google-blue), var(--m3-shadow-card-hover);
+  background-color: rgba(11, 87, 208, 0.07);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--m3-shadow-card-hover);
 }
 
 html.dark .m3-card.selected {
-  background-color: rgba(0, 74, 119, 0.25);
-  border-color: var(--google-blue);
+  background-color: rgba(138, 180, 248, 0.14);
+  border-color: var(--accent);
 }
 
-/* Material 3 Chips (Pills) */
+/* Material 3 / fuse.ai Chips (999px Pills) */
 .m3-chip {
   background-color: var(--m3-surface-container);
   border: 1px solid var(--m3-outline-variant);
   color: var(--m3-on-surface-variant);
-  border-radius: 9999px;
+  border-radius: 999px;
   transition: background-color 0.18s var(--ease-m3), border-color 0.18s var(--ease-m3), color 0.18s var(--ease-m3), transform 0.18s var(--ease-m3);
 }
 
@@ -208,27 +382,36 @@ html.dark .m3-card.selected {
 
 .m3-chip.active {
   background-color: var(--google-blue-container);
-  border-color: transparent;
+  border-color: rgba(11, 87, 208, 0.22);
   color: var(--google-blue-on-container);
   font-weight: 500;
 }
 
-/* Google Buttons */
+html.dark .m3-chip.active {
+  border-color: rgba(138, 180, 248, 0.3);
+}
+
+/* Primary Action Buttons (exact fuse.ai / BiasAperture cobalt pill + bevel + glow) */
 .google-btn-primary {
-  background-color: var(--google-blue);
-  color: #ffffff;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
   font-weight: 500;
-  border-radius: 9999px;
-  transition: background-color 0.18s var(--ease-m3), box-shadow 0.18s var(--ease-m3), transform 0.18s var(--ease-m3);
+  border-radius: 999px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.25), 0 8px 24px -8px rgba(29, 75, 255, 0.55); /* design-ok: fuse.ai primary button shadow */
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html.dark .google-btn-primary {
-  color: #041e49;
+  background-color: var(--accent-fill);
+  border-color: var(--accent-edge);
+  color: #ffffff;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.25), 0 8px 24px -8px rgba(29, 75, 255, 0.55); /* design-ok: fuse.ai dark primary button shadow */
 }
 
 .google-btn-primary:hover {
   background-color: var(--google-blue-hover);
-  box-shadow: 0 1px 3px 1px rgba(0, 0, 0, 0.2);
+  border-color: var(--google-blue-hover);
 }
 
 .google-btn-primary:active {
@@ -236,26 +419,29 @@ html.dark .google-btn-primary {
 }
 
 .google-btn-tonal {
-  background-color: var(--google-blue-container);
-  color: var(--google-blue-on-container);
+  background-color: var(--accent-soft);
+  color: var(--accent);
   font-weight: 500;
-  border-radius: 9999px;
-  border: 1px solid transparent;
-  transition: background-color 0.18s var(--ease-m3), color 0.18s var(--ease-m3), filter 0.18s var(--ease-m3), transform 0.18s var(--ease-m3);
+  border-radius: 999px;
+  border: 1px solid rgba(29, 75, 255, 0.18);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .google-btn-tonal:hover {
-  filter: brightness(0.95);
+  background-color: #e2e9ff;
+  border-color: rgba(29, 75, 255, 0.32);
 }
 
 html.dark .google-btn-tonal {
-  background-color: var(--m3-surface-container-high);
-  color: var(--google-blue);
+  background-color: rgba(29, 75, 255, 0.16);
+  color: #93b4ff;
+  border-color: rgba(29, 75, 255, 0.32);
 }
 
 html.dark .google-btn-tonal:hover {
-  background-color: var(--google-blue-container);
-  color: var(--google-blue-on-container);
+  background-color: rgba(29, 75, 255, 0.28);
+  border-color: rgba(29, 75, 255, 0.52);
+  color: #ffffff;
 }
 
 .google-btn-tonal:active {
@@ -263,17 +449,23 @@ html.dark .google-btn-tonal:hover {
 }
 
 .google-btn-outlined {
-  background-color: transparent;
-  color: var(--m3-on-surface-variant);
-  border: 1px solid var(--m3-outline-variant);
-  border-radius: 9999px;
-  transition: background-color 0.18s var(--ease-m3), border-color 0.18s var(--ease-m3), color 0.18s var(--ease-m3), transform 0.18s var(--ease-m3);
+  background-color: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .google-btn-outlined:hover {
-  background-color: var(--m3-surface-container-high);
-  color: var(--m3-on-surface);
-  border-color: var(--m3-outline);
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+html.dark .google-btn-outlined:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
 }
 
 .google-btn-outlined:active {
@@ -293,10 +485,38 @@ html.dark .google-btn-tonal:hover {
   background-color: var(--m3-surface-container-highest);
 }
 
+.nav-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--m3-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-icon-btn:hover {
+  background-color: var(--m3-surface-container-high);
+  color: var(--m3-on-surface);
+  border-color: var(--m3-outline-variant);
+}
+
+.nav-icon-btn.active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(29, 75, 255, 0.22);
+}
+
+html.dark .nav-icon-btn.active {
+  border-color: rgba(138, 180, 248, 0.28);
+}
+
 .google-search-pill:focus-within {
   background-color: var(--m3-surface-container);
-  border-color: var(--google-blue);
-  box-shadow: 0 0 0 1px var(--google-blue);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 
 /* Material 3 Dialog */
@@ -438,7 +658,7 @@ html.dark .google-btn-tonal:hover {
   position: relative;
   width: 100%;
   height: 100%;
-  background-color: rgba(138, 180, 248, 0.15);
+  background-color: rgba(138, 180, 248, 0.14);
   overflow: hidden;
 }
 
@@ -538,17 +758,17 @@ html.dark .google-skeleton {
 /* Pulsing Thinking Bubble for Active AI Synthesizing */
 @keyframes chat-bubble-pulse {
   0%, 100% {
-    border-color: rgba(138, 180, 248, 0.25);
-    box-shadow: 0 0 0 0 rgba(138, 180, 248, 0);
+    border-color: rgba(109, 191, 170, 0.25);
+    box-shadow: 0 0 0 0 rgba(109, 191, 170, 0);
   }
   50% {
-    border-color: rgba(138, 180, 248, 0.65);
-    box-shadow: 0 0 20px -4px rgba(138, 180, 248, 0.25);
+    border-color: rgba(109, 191, 170, 0.65);
+    box-shadow: 0 0 20px -4px rgba(109, 191, 170, 0.25); /* design-ok: live synthesizing state glow */
   }
 }
 
 .chat-loader-bubble .m3-subcard {
-  border: 1px solid rgba(138, 180, 248, 0.35);
+  border: 1px solid rgba(109, 191, 170, 0.35);
   animation: chat-bubble-pulse 2.2s infinite ease-in-out;
 }
 
@@ -558,15 +778,23 @@ html.dark .google-skeleton {
   font-feature-settings: "tnum" 1;
 }
 
-/* Theme Selector Menu (Google Material 3 Dropdown) */
+/* Popover & Theme Selector Menu (Gemini-style rounded elevated dropdown) */
 .m3-menu {
   background-color: var(--m3-surface-container);
   border: 1px solid var(--m3-outline-variant);
-  border-radius: 12px;
-  box-shadow: var(--m3-dialog-shadow);
-  min-width: 140px;
-  padding: 6px;
+  border-radius: 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+  min-width: 176px;
+  padding: 8px;
   z-index: 50;
+}
+
+html.dark .m3-menu {
+  background-color: #1c1e24;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .m3-menu-item {
@@ -574,12 +802,12 @@ html.dark .google-skeleton {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: 9px 14px;
+  font-size: 13px;
   font-weight: 500;
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--m3-on-surface-variant);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 140ms var(--ease-m3-decelerate), color 140ms var(--ease-m3-decelerate), transform 140ms var(--ease-m3-decelerate);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -590,14 +818,19 @@ html.dark .google-skeleton {
   color: var(--m3-on-surface);
 }
 
+html.dark .m3-menu-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--heading);
+}
+
 .m3-menu-item.active {
   background-color: var(--google-blue-container);
   color: var(--google-blue-on-container);
 }
 
 html.dark .m3-menu-item.active {
-  background-color: var(--google-blue-container);
-  color: var(--google-blue-on-container);
+  background-color: rgba(138, 180, 248, 0.16);
+  color: var(--heading);
 }
 
 /* Theme Adaptive Utility Containers */
@@ -709,7 +942,7 @@ html.dark .m3-menu-item.active {
 
 .nlm-markdown pre code {
   background-color: transparent;
-  color: #c2e7ff;
+  color: var(--google-blue-on-container);
   padding: 0;
   border: none;
   font-size: 0.75rem;
@@ -851,11 +1084,11 @@ html.dark .m3-menu-item.active {
 }
 
 .agenda-card[data-type="general"]::before {
-  background-color: #c58af9;
+  background-color: var(--m3-outline);
 }
 
 .agenda-card:hover {
-  border-color: rgba(138, 180, 248, 0.4);
+  border-color: rgba(138, 180, 248, 0.45);
   transform: translateY(-1px);
 }
 
@@ -875,25 +1108,25 @@ html.dark .m3-menu-item.active {
 .agenda-type-tag.exam {
   background-color: var(--google-red-container);
   color: var(--google-red);
-  border: 1px solid rgba(234, 67, 53, 0.3);
+  border: 1px solid rgba(242, 139, 130, 0.35);
 }
 
 .agenda-type-tag.lab {
   background-color: var(--google-green-container);
   color: var(--google-green);
-  border: 1px solid rgba(52, 168, 83, 0.3);
+  border: 1px solid rgba(109, 191, 170, 0.35);
 }
 
 .agenda-type-tag.class {
   background-color: var(--google-blue-container);
   color: var(--google-blue);
-  border: 1px solid rgba(66, 133, 244, 0.3);
+  border: 1px solid rgba(138, 180, 248, 0.35);
 }
 
 .agenda-type-tag.general {
-  background-color: rgba(197, 138, 249, 0.18);
-  color: #c58af9;
-  border: 1px solid rgba(197, 138, 249, 0.3);
+  background-color: var(--m3-surface-container-high);
+  color: var(--m3-on-surface-variant);
+  border: 1px solid var(--m3-outline-variant);
 }
 
 .agenda-matched-chip {
@@ -913,30 +1146,89 @@ html.dark .m3-menu-item.active {
 }
 
 /* ==========================================================================
-   Collapsible Left & Right Panels (Space Reclamation)
+   Collapsible Left & Right Panels (Smooth Space Reclamation)
    ========================================================================== */
 #workspace-sidebar,
 #workspace-right-sidebar {
-  transition: width 0.28s var(--ease-m3), opacity 0.2s var(--ease-m3), margin 0.28s var(--ease-m3), transform 0.28s var(--ease-m3);
+  overflow: hidden;
+  transform: translateX(0);
+  opacity: 1;
+  visibility: visible;
+  transition: width 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              min-width 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              max-width 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              margin 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              opacity 220ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              transform 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              visibility 320ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: width, opacity, transform;
+}
+
+@media (min-width: 1024px) {
+  #workspace-sidebar {
+    width: 16rem;
+    min-width: 16rem;
+    max-width: 16rem;
+  }
+
+  #workspace-right-sidebar {
+    width: 15rem;
+    min-width: 15rem;
+    max-width: 15rem;
+  }
+
+  #workspace-sidebar > *,
+  #workspace-right-sidebar > * {
+    min-width: 14.5rem;
+  }
+
+  #workspace-sidebar.collapsed {
+    margin-right: -1.5rem !important;
+  }
+
+  #workspace-right-sidebar.collapsed {
+    margin-left: -1.5rem !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  #workspace-right-sidebar {
+    width: 16rem;
+    min-width: 16rem;
+    max-width: 16rem;
+  }
+
+  #workspace-right-sidebar > * {
+    min-width: 15.5rem;
+  }
 }
 
 #workspace-sidebar.collapsed,
 #workspace-right-sidebar.collapsed {
   width: 0 !important;
   min-width: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  max-width: 0 !important;
+  max-height: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
   opacity: 0 !important;
-  overflow: hidden !important;
   pointer-events: none !important;
-  display: none !important;
+  visibility: hidden;
 }
 
 @media (min-width: 1024px) {
   #workspace-sidebar.collapsed,
   #workspace-right-sidebar.collapsed {
-    display: none !important;
+    max-height: none;
   }
+}
+
+#workspace-sidebar.collapsed {
+  transform: translateX(-20px);
+}
+
+#workspace-right-sidebar.collapsed {
+  transform: translateX(20px);
 }
 
 /* Fluid adaptive layout for Notebooks Grid based on available space */
@@ -1032,21 +1324,21 @@ html.dark .m3-menu-item.active {
 }
 
 .folder-badge-new {
-  background-color: rgba(138, 180, 248, 0.18);
+  background-color: rgba(138, 180, 248, 0.16);
   color: var(--google-blue);
   border-color: rgba(138, 180, 248, 0.35);
 }
 
 .folder-badge-stale {
-  background-color: rgba(253, 214, 99, 0.18);
+  background-color: rgba(253, 214, 99, 0.16);
   color: var(--google-yellow);
   border-color: rgba(253, 214, 99, 0.35);
 }
 
 .folder-badge-ingested {
-  background-color: rgba(129, 201, 149, 0.18);
+  background-color: rgba(109, 191, 170, 0.16);
   color: var(--google-green);
-  border-color: rgba(129, 201, 149, 0.35);
+  border-color: rgba(109, 191, 170, 0.35);
 }
 
 .folder-badge-skipped {
@@ -1077,22 +1369,22 @@ html.dark .m3-menu-item.active {
    AUTH EXPIRATION & SESSION ALERT NOTIFICATION BANNERS
    ------------------------------------------------------------- */
 .auth-alert-banner {
-  background: linear-gradient(135deg, rgba(242, 139, 130, 0.15) 0%, rgba(253, 214, 99, 0.08) 100%);
-  border: 1px solid rgba(242, 139, 130, 0.45);
-  box-shadow: 0 4px 16px -2px rgba(242, 139, 130, 0.15);
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.1) 0%, rgba(154, 52, 18, 0.06) 100%);
+  border: 1px solid rgba(185, 28, 28, 0.35);
+  box-shadow: 0 4px 16px -2px rgba(185, 28, 28, 0.12);
   border-radius: 1rem;
   transition: border-color 0.25s cubic-bezier(0.2, 0.0, 0.0, 1.0), box-shadow 0.25s cubic-bezier(0.2, 0.0, 0.0, 1.0), opacity 0.25s cubic-bezier(0.2, 0.0, 0.0, 1.0);
 }
 
 html.dark .auth-alert-banner {
-  background: linear-gradient(135deg, rgba(96, 20, 16, 0.45) 0%, rgba(71, 58, 0, 0.25) 100%);
-  border: 1px solid rgba(242, 139, 130, 0.35);
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.4) 0%, rgba(67, 20, 7, 0.25) 100%);
+  border: 1px solid rgba(248, 113, 113, 0.35);
   box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
 }
 
 .auth-expired-pill {
-  border-color: rgba(242, 139, 130, 0.6) !important;
-  background-color: rgba(242, 139, 130, 0.1) !important;
+  border-color: rgba(248, 113, 113, 0.6) !important;
+  background-color: rgba(248, 113, 113, 0.1) !important;
 }
 
 .pulse-dot-red {
@@ -1125,6 +1417,160 @@ html.dark .auth-alert-banner {
     transform: scale(2.2);
     opacity: 0;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Window & modal controls: shared fuse.ai motion curve */
+  .google-btn-primary,
+  .google-btn-tonal,
+  .google-btn-outlined,
+  .m3-chip,
+  .m3-menu-item,
+  .google-app-bar button,
+  #workspace-sidebar button,
+  #workspace-right-sidebar button,
+  .m3-dialog button,
+  .fleet-dialog button {
+    transition: background-color 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+                border-color 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+                color 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+                box-shadow 200ms cubic-bezier(0.2, 0.75, 0.25, 1),
+                transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  /* Focus ring consistency across window actions */
+  .google-app-bar button:focus-visible,
+  #workspace-sidebar button:focus-visible,
+  #workspace-right-sidebar button:focus-visible,
+  .m3-dialog button:focus-visible,
+  .m3-chip:focus-visible,
+  .m3-menu-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .google-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 10px 26px -8px rgba(29, 75, 255, 0.62); /* design-ok: fuse.ai primary hover lift */
+  }
+
+  html.dark .google-btn-primary:hover {
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 10px 26px -8px rgba(29, 75, 255, 0.65); /* design-ok: fuse.ai dark primary hover lift */
+  }
+
+  .google-btn-tonal:hover,
+  .google-btn-outlined:hover,
+  .m3-chip:hover,
+  #workspace-sidebar button:hover,
+  #workspace-right-sidebar button:hover {
+    transform: translateY(-1px);
+  }
+
+  .google-app-bar button:hover,
+  .m3-dialog button:hover {
+    transform: translateY(-1px);
+  }
+
+  .google-btn-primary:active,
+  .google-btn-tonal:active,
+  .google-btn-outlined:active,
+  .m3-chip:active,
+  .m3-menu-item:active,
+  .google-app-bar button:active,
+  #workspace-sidebar button:active,
+  #workspace-right-sidebar button:active,
+  .m3-dialog button:active {
+    transform: translateY(0) scale(0.975);
+  }
+
+  /* Dialog / window & dropdown open entrance (Gemini M3 emphasized decelerate) */
+  @keyframes fuse-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes fuse-backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fuse-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .m3-dialog.modal-open,
+  .fleet-dialog[open] {
+    animation: fuse-dialog-in 260ms cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  }
+
+  .fleet-dialog[open]::backdrop {
+    animation: fuse-backdrop-in 220ms cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  }
+
+  .m3-menu:not(.hidden) {
+    animation: fuse-menu-in 200ms cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    transform-origin: top right;
+  }
+
+  .google-btn-primary svg,
+  .google-btn-tonal svg,
+  .google-btn-outlined svg,
+  .google-app-bar button svg,
+  #workspace-right-sidebar button svg {
+    transition: transform 200ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  .google-btn-primary:hover svg,
+  .google-btn-tonal:hover svg,
+  .google-btn-outlined:hover svg,
+  .google-app-bar button:hover svg,
+  #workspace-right-sidebar button:hover svg {
+    transform: scale(1.06);
+  }
+
+  img[src*="logo.svg"] {
+    transition: transform 320ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  img[src*="logo.svg"]:hover {
+    transform: scale(1.05);
+  }
+}
+
+/* Smooth unified theme cross-fade (prevents staggered dark/light cards) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 280ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              color 280ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              border-color 280ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              box-shadow 280ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              fill 280ms cubic-bezier(0.2, 0.75, 0.25, 1),
+              stroke 280ms cubic-bezier(0.2, 0.75, 0.25, 1) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

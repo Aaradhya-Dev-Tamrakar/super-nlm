@@ -247,12 +247,12 @@ export async function handleExecuteBatchShare() {
     if (logsEl) {
       const details = data.details || [];
       const logHtml = details.map(d => {
-        const icon = d.status === 'shared' ? '✅' : (d.status === 'already_shared' ? 'ℹ️' : (d.status === 'owner' ? '👑' : '❌'));
+        const icon = d.status === 'shared' ? '<span class="text-[var(--ok)] font-mono">[OK]</span>' : (d.status === 'already_shared' ? '<span class="text-[var(--info)] font-mono">[INFO]</span>' : (d.status === 'owner' ? '<span class="text-[var(--accent)] font-mono">[OWNER]</span>' : '<span class="text-[var(--error)] font-mono">[FAIL]</span>'));
         return `<div>${icon} <strong>${escapeHtml(d.notebookTitle || d.notebookId)}</strong> &rarr; ${escapeHtml(d.targetEmail)}: <em>${escapeHtml(d.message)}</em></div>`;
       }).join('');
       logsEl.innerHTML = logHtml + `
         <div class="pt-1 font-semibold text-[var(--google-green)]">
-          🎉 Completed! Shared: ${data.shared}, Already Access: ${data.alreadyShared}, Skipped Owner: ${data.skippedOwner}, Failed: ${data.failed}
+          Completed — Shared: ${data.shared}, Already Access: ${data.alreadyShared}, Skipped Owner: ${data.skippedOwner}, Failed: ${data.failed}
         </div>
       `;
       logsEl.scrollTop = logsEl.scrollHeight;
@@ -281,7 +281,7 @@ export async function handleExecuteBatchShare() {
     console.error('Batch share failed:', err);
     if (progBar) progBar.style.width = '100%';
     if (logsEl) {
-      logsEl.innerHTML += `<div class="text-[var(--google-red)]">❌ Error: ${escapeHtml(err.message)}</div>`;
+      logsEl.innerHTML += `<div class="text-[var(--google-red)]"><span class="font-mono">[FAIL]</span> Error: ${escapeHtml(err.message)}</div>`;
     }
     showToast(`Batch sharing error: ${err.message}`, 'error');
     execBtn.disabled = false;

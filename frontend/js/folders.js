@@ -95,7 +95,7 @@ export async function loadFolderMappingStatus(notebookId) {
       if (btnUnlink) btnUnlink.classList.remove('hidden');
       if (typeBadge) {
         typeBadge.classList.remove('hidden');
-        typeBadge.textContent = data.mapping.folder_type === 'drive_web' ? '☁️ Google Drive Web' : '📁 Local Folder';
+        typeBadge.textContent = data.mapping.folder_type === 'drive_web' ? 'Google Drive Web' : 'Local Folder';
         typeBadge.className = data.mapping.folder_type === 'drive_web'
           ? 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[var(--google-blue)]/40 bg-[var(--google-blue-container)]/20 text-[var(--google-blue)]'
           : 'text-[10px] font-mono px-2 py-0.5 rounded-full border border-[var(--google-green)]/40 bg-[var(--google-green-container)]/20 text-[var(--google-green)]';
@@ -200,13 +200,13 @@ export function renderFolderStatusUI(data) {
 
     let badgeHtml = '';
     if (isNew) {
-      badgeHtml = `<span class="folder-badge-pill folder-badge-new text-[10px] py-0.5">📥 New</span>`;
+      badgeHtml = `<span class="folder-badge-pill folder-badge-new text-[10px] py-0.5"><i data-lucide="download" class="w-3 h-3"></i> New</span>`;
     } else if (isStale) {
-      badgeHtml = `<span class="folder-badge-pill folder-badge-stale text-[10px] py-0.5">⚡ Stale</span>`;
+      badgeHtml = `<span class="folder-badge-pill folder-badge-stale text-[10px] py-0.5"><i data-lucide="zap" class="w-3 h-3"></i> Stale</span>`;
     } else if (isIngested) {
-      badgeHtml = `<span class="folder-badge-pill folder-badge-ingested text-[10px] py-0.5">✅ Ingested</span>`;
+      badgeHtml = `<span class="folder-badge-pill folder-badge-ingested text-[10px] py-0.5"><i data-lucide="check" class="w-3 h-3"></i> Ingested</span>`;
     } else {
-      badgeHtml = `<span class="folder-badge-pill folder-badge-skipped text-[10px] py-0.5">⏭️ Skipped</span>`;
+      badgeHtml = `<span class="folder-badge-pill folder-badge-skipped text-[10px] py-0.5"><i data-lucide="skip-forward" class="w-3 h-3"></i> Skipped</span>`;
     }
 
     const sizeStr = file.size_bytes ? `${Math.round(file.size_bytes / 1024)} KB` : '';

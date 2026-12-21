@@ -24,7 +24,7 @@ export function toggleSidebarCollapse() {
   if (!sidebar) return;
   const willCollapse = !sidebar.classList.contains('collapsed');
   applySidebarCollapsed(willCollapse, true);
-  showToast(willCollapse ? 'Left panel collapsed (shortcut: [)' : 'Left panel expanded (shortcut: [)', 'info');
+  showToast(willCollapse ? 'Left panel collapsed (shortcut: [)' : 'Left panel expanded (shortcut: [)', 'info', null, 'panel-left-toast');
 }
 
 export function applySidebarCollapsed(collapsed, save = true) {
@@ -53,7 +53,7 @@ export function toggleRightSidebarCollapse() {
   if (!sidebar) return;
   const willCollapse = !sidebar.classList.contains('collapsed');
   applyRightSidebarCollapsed(willCollapse, true);
-  showToast(willCollapse ? 'Fleet tools panel collapsed (shortcut: ])' : 'Fleet tools panel expanded (shortcut: ])', 'info');
+  showToast(willCollapse ? 'Fleet tools panel collapsed (shortcut: ])' : 'Fleet tools panel expanded (shortcut: ])', 'info', null, 'panel-right-toast');
 }
 
 export function applyRightSidebarCollapsed(collapsed, save = true) {
@@ -78,58 +78,83 @@ export function applyRightSidebarCollapsed(collapsed, save = true) {
 }
 
 export function initTheme() {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'system';
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
   applyTheme(savedTheme, false);
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    const currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'system';
+    const currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
     if (currentTheme === 'system') {
       applyTheme('system', false);
     }
   });
 }
 
+let themeTransitionTimer = null;
+
 export function applyTheme(theme, save = true) {
   if (save) {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   }
 
-  const htmlEl = document.documentElement;
-  const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const effectiveDark = theme === 'dark' || (theme === 'system' && isSystemDark);
+  const commitTheme = () => {
+    const htmlEl = document.documentElement;
+    const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const effectiveDark = theme === 'dark' || (theme === 'system' && isSystemDark);
 
-  if (effectiveDark) {
-    htmlEl.classList.add('dark');
-  } else {
-    htmlEl.classList.remove('dark');
-  }
-
-  const iconEl = document.getElementById('theme-active-icon');
-  if (iconEl) {
-    const iconName = theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'laptop';
-    iconEl.setAttribute('data-lucide', iconName);
-  }
-
-  document.querySelectorAll('.m3-menu-item[data-theme]').forEach(btn => {
-    const btnTheme = btn.getAttribute('data-theme');
-    const checkIcon = btn.querySelector('.theme-check-icon');
-    if (btnTheme === theme) {
-      btn.classList.add('active');
-      if (checkIcon) checkIcon.classList.remove('hidden');
+    if (effectiveDark) {
+      htmlEl.classList.add('dark');
+      htmlEl.setAttribute('data-theme', 'dark');
     } else {
-      btn.classList.remove('active');
-      if (checkIcon) checkIcon.classList.add('hidden');
+      htmlEl.classList.remove('dark');
+      htmlEl.setAttribute('data-theme', 'light');
     }
-  });
 
-  if (window.lucide) lucide.createIcons();
+    const iconEl = document.getElementById('theme-active-icon');
+    if (iconEl) {
+      const iconName = theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'laptop';
+      iconEl.setAttribute('data-lucide', iconName);
+    }
+
+    document.querySelectorAll('.m3-menu-item[data-theme]').forEach(btn => {
+      const btnTheme = btn.getAttribute('data-theme');
+      const checkIcon = btn.querySelector('.theme-check-icon');
+      if (btnTheme === theme) {
+        btn.classList.add('active');
+        if (checkIcon) checkIcon.classList.remove('hidden');
+      } else {
+        btn.classList.remove('active');
+        if (checkIcon) checkIcon.classList.add('hidden');
+      }
+    });
+
+    if (window.lucide) lucide.createIcons();
+  };
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (save && !prefersReducedMotion && typeof document.startViewTransition === 'function') {
+    document.startViewTransition(commitTheme);
+    return;
+  }
+
+  if (save && !prefersReducedMotion) {
+    const htmlEl = document.documentElement;
+    htmlEl.classList.add('theme-transitioning');
+    clearTimeout(themeTransitionTimer);
+    commitTheme();
+    themeTransitionTimer = setTimeout(() => {
+      htmlEl.classList.remove('theme-transitioning');
+    }, 320);
+    return;
+  }
+
+  commitTheme();
 }
 
 export function toggleThemeMode() {
   const isCurrentlyDark = document.documentElement.classList.contains('dark');
   const targetTheme = isCurrentlyDark ? 'light' : 'dark';
   applyTheme(targetTheme, true);
-  showToast(`Switched to ${targetTheme === 'dark' ? 'Dark' : 'Light'} mode (shortcut: 0)`, 'info');
+  showToast(`Switched to ${targetTheme === 'dark' ? 'Dark' : 'Light'} mode (shortcut: 0)`, 'info', null, 'theme-toggle-toast');
 }
 
 export function initGoogleRipple() {
@@ -232,11 +257,18 @@ export function highlightMatch(text, query) {
   return escaped.replace(regex, '<mark class="bg-[var(--google-blue-container)] text-[var(--google-blue-on-container)] rounded px-1 font-medium">$1</mark>');
 }
 
-export function showToast(message, type = 'info', action = null) {
+export function showToast(message, type = 'info', action = null, dedupeKey = null) {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
+  if (dedupeKey) {
+    container.querySelectorAll(`[data-toast-key="${dedupeKey}"]`).forEach(el => el.remove());
+  }
+
   const toast = document.createElement('div');
+  if (dedupeKey) {
+    toast.setAttribute('data-toast-key', dedupeKey);
+  }
   const bg = type === 'error' ? 'bg-[var(--google-red-container)] border-[var(--google-red)]/40 text-[var(--google-red)]'
            : type === 'success' ? 'bg-[var(--google-green-container)] border-[var(--google-green)]/40 text-[var(--google-green)]'
            : 'bg-[var(--m3-surface-container-high)] border-[var(--m3-outline-variant)] text-[var(--m3-on-surface)]';
