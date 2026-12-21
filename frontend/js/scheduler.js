@@ -210,7 +210,7 @@ export function renderSchedulerNotebooksList() {
     const badge = code ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--google-green-container)] text-[var(--google-green)] font-semibold">${escapeHtml(code)}</span>` : '';
 
     return `
-      <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-[var(--m3-surface-container-high)] cursor-pointer transition select-none ${isChecked ? 'bg-[var(--google-blue-container)]/15' : ''}">
+      <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-[var(--m3-surface-container-high)] cursor-pointer transition select-none ${isChecked ? 'bg-[color-mix(in_srgb,var(--google-blue-container)_15%,transparent)]' : ''}">
         <input
           type="checkbox"
           class="scheduler-nb-checkbox rounded bg-[var(--m3-surface-container)] border-[var(--m3-outline)] text-[var(--google-blue)] focus:ring-0"
@@ -428,7 +428,7 @@ export function renderSchedulerQueueData(data) {
     let statusBadge = '';
     if (isRendering) {
       statusBadge = `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] text-[10px] font-mono font-semibold border border-[var(--google-blue)]/30 animate-pulse">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] text-[10px] font-mono font-semibold border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] animate-pulse">
           <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
           Rendering on ${escapeHtml(job.assigned_profile_id || 'Fleet')}
         </span>
@@ -511,7 +511,7 @@ export function renderSchedulerQueueData(data) {
     const iconName = typeIcons[job.artifact_type] || 'file';
 
     return `
-      <div class="p-3.5 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isRendering ? 'ring-1 ring-[var(--google-blue)]/50' : ''}">
+      <div class="p-3.5 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isRendering ? 'ring-1 ring-[color-mix(in_srgb,var(--google-blue)_50%,transparent)]' : ''}">
         <div class="flex items-start gap-3 min-w-0">
           <div class="p-2 rounded-xl bg-[var(--m3-surface-container)] text-[var(--google-blue)] shrink-0 mt-0.5">
             <i data-lucide="${iconName}" class="w-4 h-4"></i>

@@ -29,7 +29,7 @@ export function createPill({ id, label, count, color, isActive, isPro, isExpired
   const btn = document.createElement('button');
   const baseClasses = 'm3-chip flex items-center gap-1.5 px-3 py-1 text-xs transition whitespace-nowrap cursor-pointer';
   const activeClasses = isActive ? 'active font-medium' : 'hover:text-[var(--m3-on-surface)]';
-  const expiredClasses = isExpired ? 'auth-expired-pill border-[var(--google-red)]/50 text-[var(--google-red)]' : '';
+  const expiredClasses = isExpired ? 'auth-expired-pill border-[color-mix(in_srgb,var(--google-red)_50%,transparent)] text-[var(--google-red)]' : '';
 
   btn.className = `${baseClasses} ${activeClasses} ${expiredClasses}`;
   if (isExpired) {
@@ -47,7 +47,7 @@ export function createPill({ id, label, count, color, isActive, isPro, isExpired
 
   let badgeHtml = '';
   if (isExpired) {
-    badgeHtml = `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[var(--google-red)]/30 flex items-center gap-0.5"><i data-lucide="alert-circle" class="w-2.5 h-2.5"></i> EXPIRED</span>`;
+    badgeHtml = `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] flex items-center gap-0.5"><i data-lucide="alert-circle" class="w-2.5 h-2.5"></i> EXPIRED</span>`;
   } else if (isPro && id !== 'all') {
     badgeHtml = `<span class="text-[10px] text-[var(--google-yellow)] shrink-0 inline-flex items-center" title="Pro AI Tier"><i data-lucide="sparkles" class="w-3 h-3"></i></span>`;
   }
@@ -203,7 +203,7 @@ export function renderSidebarAccounts() {
         data-filter="${escapeHtml(p.id)}"
         class="sidebar-account-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer ${
           isExpired
-            ? 'border border-[var(--google-red)]/40 bg-[var(--google-red-container)]/10 text-[var(--m3-on-surface)]'
+            ? 'border border-[color-mix(in_srgb,var(--google-red)_40%,transparent)] bg-[color-mix(in_srgb,var(--google-red-container)_10%,transparent)] text-[var(--m3-on-surface)]'
             : (isActive
               ? 'bg-[var(--google-blue-container)] text-[var(--google-blue-on-container)] font-medium'
               : 'hover:bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-variant)]')
@@ -217,11 +217,11 @@ export function renderSidebarAccounts() {
           `}
           <span class="truncate text-left ${isExpired ? 'text-[var(--google-red)] font-medium' : ''}" title="${escapeHtml(p.displayName || p.id)} (${escapeHtml(p.email || '')})${isExpired ? ' - Auth Expired. Click to relogin' : ''}">${escapeHtml(p.displayName || p.id)}</span>
           ${isExpired ? `
-            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--google-red-container)] text-[var(--google-red)] border border-[var(--google-red)]/30 shrink-0 flex items-center gap-0.5" title="Google session expired">
+            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-[var(--google-red-container)] text-[var(--google-red)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] shrink-0 flex items-center gap-0.5" title="Google session expired">
               <i data-lucide="alert-triangle" class="w-2.5 h-2.5"></i> EXPIRED
             </span>
           ` : (isPro ? `
-            <span class="text-[9px] font-medium px-1 py-0.2 rounded bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[var(--google-yellow)]/30 shrink-0">PRO</span>
+            <span class="text-[9px] font-medium px-1 py-0.2 rounded bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] shrink-0">PRO</span>
           ` : '')}
         </div>
         <span class="px-1.5 py-0.2 text-[10px] rounded-full m3-subcard font-mono shrink-0 ml-1.5 ${isExpired ? 'text-[var(--google-red)] font-bold' : (isActive ? 'text-[var(--google-blue-on-container)]' : 'text-[var(--m3-on-surface-subtle)]')}">${count}</span>
@@ -670,13 +670,13 @@ export function renderNotebooksGrid() {
             Google session for <strong class="font-mono text-[var(--m3-on-surface)]">${escapeHtml(activeProfile.email || activeProfile.id)}</strong> has expired. Notebooks cannot be loaded until you re-authenticate.
           </p>
           ${activeProfile.lastError ? `
-            <p class="text-[11px] font-mono text-[var(--google-red)] bg-[var(--m3-surface-container)] p-2.5 rounded-xl border border-[var(--google-red)]/30 text-left">
+            <p class="text-[11px] font-mono text-[var(--google-red)] bg-[var(--m3-surface-container)] p-2.5 rounded-xl border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] text-left">
               ${escapeHtml(activeProfile.lastError)}
             </p>
           ` : ''}
         </div>
         <div class="flex items-center gap-2 pt-2">
-          <button onclick="handleTriggerLogin('${escapeHtml(activeProfile.id)}')" class="google-btn-primary bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <button onclick="handleTriggerLogin('${escapeHtml(activeProfile.id)}')" class="google-btn-primary bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
             <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
             <span>Re-login to ${escapeHtml(activeProfile.displayName || activeProfile.id)}</span>
           </button>
@@ -748,19 +748,19 @@ export function renderNotebooksGrid() {
             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-container-low)] text-[var(--m3-on-surface-variant)] min-w-0 max-w-full" title="${escapeHtml(ownerEmail ? `Owner: ${ownerEmail}` : 'Owner has not been verified; sync notebooks to resolve')}">
               <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${ownerColor}"></span>
               <span class="truncate max-w-[100px] sm:max-w-[140px]">${escapeHtml(ownerName)}</span>
-              ${sharingAccounts.length ? `<span class="inline-flex items-center -space-x-0.5 shrink-0" aria-label="Shared accounts">${sharingAccounts.slice(0, 6).map(account => `<span class="w-2 h-2 rounded-full border border-[var(--m3-surface)] ${account.pending ? 'opacity-40' : ''}" style="background-color: ${account.color}" title="${escapeHtml(account.detail)}"></span>`).join('')}</span><span class="text-[9px] text-[var(--google-blue)] font-medium font-mono bg-[var(--google-blue-container)]/50 px-1 py-0.2 rounded shrink-0" title="${escapeHtml(`Shared with ${sharingAccounts.length} other accounts: ${sharingAccounts.map(a => a.detail).join('; ')}`)}">+${sharingAccounts.length}</span>` : sharedWith == null ? '<span class="text-[9px] shrink-0" title="Sharing has not been verified; sync notebooks to refresh">+?</span>' : ''}
+              ${sharingAccounts.length ? `<span class="inline-flex items-center -space-x-0.5 shrink-0" aria-label="Shared accounts">${sharingAccounts.slice(0, 6).map(account => `<span class="w-2 h-2 rounded-full border border-[var(--m3-surface)] ${account.pending ? 'opacity-40' : ''}" style="background-color: ${account.color}" title="${escapeHtml(account.detail)}"></span>`).join('')}</span><span class="text-[9px] text-[var(--google-blue)] font-medium font-mono bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] px-1 py-0.2 rounded shrink-0" title="${escapeHtml(`Shared with ${sharingAccounts.length} other accounts: ${sharingAccounts.map(a => a.detail).join('; ')}`)}">+${sharingAccounts.length}</span>` : sharedWith == null ? '<span class="text-[9px] shrink-0" title="Sharing has not been verified; sync notebooks to refresh">+?</span>' : ''}
             </span>
           </div>
 
           <div class="flex items-center gap-1 shrink-0 justify-end">
             ${isStudy && courseCode ? `
-              <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-[var(--google-blue-container)]/70 text-[var(--google-blue)] border border-[var(--google-blue)]/30 font-mono tracking-tight shrink-0" title="Academic Course NLM: ${escapeHtml(courseCode)}">
+              <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-[color-mix(in_srgb,var(--google-blue-container)_70%,transparent)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] font-mono tracking-tight shrink-0" title="Academic Course NLM: ${escapeHtml(courseCode)}">
                 <i data-lucide="graduation-cap" class="w-2.5 h-2.5 text-[var(--google-blue)] shrink-0"></i> ${escapeHtml(courseCode)}
               </span>
             ` : ''}
 
             ${isPro ? `
-              <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium text-[var(--google-yellow)] bg-[var(--google-yellow-container)]/30 border border-[var(--google-yellow)]/20 shrink-0" title="Gemini Pro AI Tier">
+              <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium text-[var(--google-yellow)] bg-[color-mix(in_srgb,var(--google-yellow-container)_30%,transparent)] border border-[color-mix(in_srgb,var(--google-yellow)_20%,transparent)] shrink-0" title="Gemini Pro AI Tier">
                 <i data-lucide="sparkles" class="w-2.5 h-2.5 text-[var(--google-yellow)] shrink-0"></i> PRO
               </span>
             ` : `
@@ -792,7 +792,7 @@ export function renderNotebooksGrid() {
             data-id="${notebook.id}"
             data-profile="${notebook.profileId}"
             data-title="${escapeHtml(notebook.title)}"
-            class="btn-query-notebook google-btn-tonal flex items-center gap-1 px-2.5 py-1 text-xs shadow-xs cursor-pointer shrink-0 ${state.activeQueries.has(notebook.id) ? 'border-[var(--google-blue)]/50 bg-[var(--google-blue-container)]/30' : ''}"
+            class="btn-query-notebook google-btn-tonal flex items-center gap-1 px-2.5 py-1 text-xs shadow-xs cursor-pointer shrink-0 ${state.activeQueries.has(notebook.id) ? 'border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] bg-[color-mix(in_srgb,var(--google-blue-container)_30%,transparent)]' : ''}"
             title="Ask or query notebook contents"
           >
             ${state.activeQueries.has(notebook.id) ? `
@@ -815,7 +815,7 @@ export function renderNotebooksGrid() {
               data-id="${notebook.id}"
               data-title="${escapeHtml(notebook.title)}"
               title="${mapping ? `Mapped to ${escapeHtml(mapping.display_name || mapping.target_path)}` : 'Map Course Folder or Google Drive'}"
-              class="btn-open-folder-modal google-btn-outlined flex items-center gap-1 text-[11px] py-1 px-2 cursor-pointer ${mapping ? 'text-[var(--google-blue)] border-[var(--google-blue)]/40 bg-[var(--google-blue-container)]/10 font-medium' : 'text-[var(--m3-on-surface-subtle)] hover:text-[var(--m3-on-surface)]'}"
+              class="btn-open-folder-modal google-btn-outlined flex items-center gap-1 text-[11px] py-1 px-2 cursor-pointer ${mapping ? 'text-[var(--google-blue)] border-[color-mix(in_srgb,var(--google-blue)_40%,transparent)] bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)] font-medium' : 'text-[var(--m3-on-surface-subtle)] hover:text-[var(--m3-on-surface)]'}"
             >
               <i data-lucide="${mapping ? (mapping.folder_type === 'drive_web' ? 'cloud' : 'folder-check') : 'folder'}" class="w-3 h-3"></i>
               <span>${mapping ? 'Folder' : 'Map'}</span>

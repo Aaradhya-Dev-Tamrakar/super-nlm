@@ -69,7 +69,7 @@
           <span class="text-[15px] sm:text-[16px] font-medium tracking-[-0.02em] text-[var(--m3-on-surface)]">
             Super-Gemini Notebook
           </span>
-          <span class="text-[10px] font-medium text-[var(--accent)] px-2 py-0.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)]/25 font-mono hidden sm:inline-block">Hub v2.0</span>
+          <span class="text-[10px] font-medium text-[var(--accent)] px-2 py-0.5 rounded-full bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] font-mono hidden sm:inline-block">Hub v2.0</span>
         </div>
       </div>
 
@@ -95,7 +95,7 @@
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
           <!-- Shortcut Key Badge -->
-          <kbd id="search-shortcut-badge" class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-medium text-[var(--m3-on-surface-variant)] bg-[var(--m3-surface-container-lowest)] rounded-md border border-[var(--m3-outline-variant)]/70 whitespace-nowrap shrink-0 pointer-events-none select-none shadow-xs">
+          <kbd id="search-shortcut-badge" class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-medium text-[var(--m3-on-surface-variant)] bg-[var(--m3-surface-container-lowest)] rounded-md border border-[color-mix(in_srgb,var(--m3-outline-variant)_70%,transparent)] whitespace-nowrap shrink-0 pointer-events-none select-none shadow-xs">
             Ctrl K
           </kbd>
         </div>
@@ -172,7 +172,7 @@
             <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--m3-on-surface-variant)]">Workspace</h2>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-[10px] font-mono text-[var(--google-green)] bg-[var(--google-green-container)] border border-[var(--google-green)]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span class="text-[10px] font-mono text-[var(--google-green)] bg-[var(--google-green-container)] border border-[color-mix(in_srgb,var(--google-green)_30%,transparent)] px-2 py-0.5 rounded-full flex items-center gap-1">
               <span class="w-1.5 h-1.5 rounded-full bg-[var(--google-green)] animate-pulse"></span>
               Connected
             </span>
@@ -193,25 +193,25 @@
             <p class="text-[9px] font-medium text-[var(--m3-on-surface-subtle)] uppercase tracking-wider">Notebooks</p>
             <p id="telemetry-notebooks" class="text-base font-bold font-mono text-[var(--m3-on-surface)] mt-0.5">0</p>
           </div>
-          <div class="p-2 rounded-xl m3-subcard text-center cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none" id="btn-telemetry-accounts" title="Manage Google Accounts (A)">
+          <div class="p-2 rounded-xl m3-subcard text-center cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none" id="btn-telemetry-accounts" title="Manage Google Accounts (A)">
             <p class="text-[9px] font-medium text-[var(--m3-on-surface-subtle)] uppercase tracking-wider">Accounts</p>
             <p id="telemetry-profiles" class="text-base font-bold font-mono text-[var(--google-blue)] mt-0.5">0</p>
           </div>
-          <div class="p-2 rounded-xl m3-subcard text-center cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none" id="btn-telemetry-courses" title="Click to filter Study / Course NLMs (U)">
+          <div class="p-2 rounded-xl m3-subcard text-center cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none" id="btn-telemetry-courses" title="Click to filter Study / Course NLMs (U)">
             <p class="text-[9px] font-medium text-[var(--m3-on-surface-subtle)] uppercase tracking-wider">Courses</p>
             <p id="telemetry-courses" class="text-base font-bold font-mono text-[#81c995] mt-0.5">0</p>
           </div>
         </div>
 
         <!-- Pro Tier Routing Badge (Compact & Actionable) -->
-        <div class="p-2.5 rounded-xl bg-[var(--google-yellow-container)]/25 border border-[var(--google-yellow)]/30 flex items-center justify-between gap-2">
+        <div class="p-2.5 rounded-xl bg-[color-mix(in_srgb,var(--google-yellow-container)_25%,transparent)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 text-[var(--google-yellow)] font-medium text-[11px]">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
               <span>Pro AI Active</span>
             </div>
             <p class="text-[10px] text-[var(--m3-on-surface-variant)] font-mono truncate max-w-[170px]" id="sidebar-pro-email" title="Default Pro Account">
-              aaradhyadevtmr@gmail.com
+              No default Pro account
             </p>
           </div>
           <button
@@ -224,7 +224,7 @@
         </div>
 
         <!-- Fleet Quota & Usage Card (Compact telemetry for all 6 accounts) -->
-        <div id="sidebar-fleet-quota-card" class="p-2.5 rounded-xl m3-subcard cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none space-y-1.5" title="View Fleet Usage Limits (L)">
+        <div id="sidebar-fleet-quota-card" class="p-2.5 rounded-xl m3-subcard cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none space-y-1.5" title="View Fleet Usage Limits (L)">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5 text-[var(--google-blue)] font-medium text-[11px]">
               <i data-lucide="gauge" class="w-3.5 h-3.5 shrink-0"></i>
@@ -287,7 +287,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--m3-on-surface)]">Today's Agenda & Study Copilot</h3>
                 <span id="agenda-badge-count" class="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)]">0 Events</span>
-                <span id="agenda-status-pill" class="text-[10px] font-mono text-[var(--google-green)] bg-[var(--google-green-container)] border border-[var(--google-green)]/30 px-2 py-0.5 rounded-full hidden sm:inline">Synced</span>
+                <span id="agenda-status-pill" class="text-[10px] font-mono text-[var(--google-green)] bg-[var(--google-green-container)] border border-[color-mix(in_srgb,var(--google-green)_30%,transparent)] px-2 py-0.5 rounded-full hidden sm:inline">Synced</span>
               </div>
               <p id="agenda-subtitle" class="text-[11px] text-[var(--m3-on-surface-subtle)] mt-0.5">Connecting schedule with study notebooks...</p>
             </div>
@@ -312,14 +312,14 @@
         </div>
 
         <!-- Collapsible Content -->
-        <div id="agenda-content-body" class="mt-3.5 space-y-3 pt-3 border-t border-[var(--m3-outline-variant)]/60 transition-all duration-300">
+        <div id="agenda-content-body" class="mt-3.5 space-y-3 pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] transition-all duration-300">
           <!-- Today's Events Container -->
           <div id="agenda-today-container" class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
             <!-- Rendered event cards -->
           </div>
 
           <!-- Upcoming Events Preview (Accordion / Collapsible) -->
-          <div id="agenda-upcoming-section" class="pt-2 border-t border-[var(--m3-outline-variant)]/40 hidden">
+          <div id="agenda-upcoming-section" class="pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)] hidden">
             <button
               id="btn-toggle-upcoming-events"
               type="button"
@@ -344,7 +344,7 @@
         </div>
 
         <!-- Category Filter & Workspace Metrics Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[var(--m3-outline-variant)]/60">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)]">
           <!-- Category / Study Filter Chips -->
           <div class="flex items-center gap-1.5 flex-wrap shrink-0" id="category-pills-container">
             <!-- Populated with chips: "All", "Study Courses (6)", "Projects" -->
@@ -362,7 +362,7 @@
       </div>
 
       <!-- FLOATING SELECTION SNACKBAR (For Cross-Synthesis) -->
-      <div id="selection-banner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden flex-wrap gap-3 items-center justify-between px-5 py-3 rounded-2xl sm:rounded-full m3-card border border-[var(--google-blue)] text-xs shadow-2xl animate-m3-enter max-w-4xl w-[92%] backdrop-blur-lg bg-[var(--m3-surface-container)]/95">
+      <div id="selection-banner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden flex-wrap gap-3 items-center justify-between px-5 py-3 rounded-2xl sm:rounded-full m3-card border border-[var(--google-blue)] text-xs shadow-2xl animate-m3-enter max-w-4xl w-[92%] backdrop-blur-lg bg-[color-mix(in_srgb,var(--m3-surface-container)_95%,transparent)]">
         <div class="flex items-center gap-3">
           <span class="relative flex h-2.5 w-2.5">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--google-blue)] opacity-75"></span>
@@ -390,7 +390,7 @@
       </div>
 
       <!-- SYNC & NETWORK STATUS BANNER -->
-      <div id="sync-status-indicator" class="hidden items-center justify-between px-4 py-3 rounded-2xl m3-subcard border border-[var(--google-blue)]/30 animate-m3-enter">
+      <div id="sync-status-indicator" class="hidden items-center justify-between px-4 py-3 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] animate-m3-enter">
         <div class="flex items-center gap-3">
           <div class="google-quad-dots scale-90">
             <span class="google-quad-dot"></span>
@@ -403,7 +403,7 @@
             <p class="text-[11px] text-[var(--m3-on-surface-subtle)]" id="sync-status-subtext">Fetching manifests, sources, and active AI sessions</p>
           </div>
         </div>
-        <span class="text-[10px] font-mono text-[var(--google-blue)] px-2.5 py-0.5 rounded-full bg-[var(--google-blue-container)]/50 border border-[var(--google-blue)]/30 font-medium">
+        <span class="text-[10px] font-mono text-[var(--google-blue)] px-2.5 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] font-medium">
           Active Sync
         </span>
       </div>
@@ -428,7 +428,7 @@
               <div class="h-3 w-20 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -452,7 +452,7 @@
               <div class="h-3 w-24 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -476,7 +476,7 @@
               <div class="h-3 w-16 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -500,7 +500,7 @@
               <div class="h-3 w-16 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -524,7 +524,7 @@
               <div class="h-3 w-20 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -548,7 +548,7 @@
               <div class="h-3 w-20 rounded google-skeleton"></div>
             </div>
           </div>
-          <div class="flex items-center justify-between pt-3 border-t border-[var(--m3-outline-variant)]/60 gap-2">
+          <div class="flex items-center justify-between pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] gap-2">
             <div class="w-20 h-7 rounded-full google-skeleton"></div>
             <div class="w-7 h-7 rounded-full google-skeleton"></div>
           </div>
@@ -609,7 +609,7 @@
           <!-- Batch Creation & Scheduled Queue Button -->
           <button
             id="btn-open-scheduler-modal"
-            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none text-left group"
+            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none text-left group"
             title="Batch Creation & Rotation Queue (Q)"
           >
             <div class="flex items-center gap-2.5 min-w-0">
@@ -619,7 +619,7 @@
               <span class="truncate text-xs font-medium text-[var(--m3-on-surface)] group-hover:text-[var(--google-blue)] transition-colors">Batch Queue</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span id="queue-active-badge" class="hidden text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] border border-[var(--google-blue)]/30">0</span>
+              <span id="queue-active-badge" class="hidden text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)]">0</span>
               <kbd class="kbd-badge text-[10px]">Q</kbd>
             </div>
           </button>
@@ -627,7 +627,7 @@
           <!-- Batch Share Button -->
           <button
             id="btn-open-batch-share-modal"
-            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none text-left group"
+            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none text-left group"
             title="Batch Share Notebooks Across Accounts (B)"
           >
             <div class="flex items-center gap-2.5 min-w-0">
@@ -640,7 +640,7 @@
           </button>
 
           <button id="btn-open-fleet-downloads"
-            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none text-left group"
+            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none text-left group"
             type="button" aria-keyshortcuts="F" title="Generate and download Studio artifacts across notebooks (F)">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-7 h-7 rounded-lg bg-[var(--google-blue-container)] text-[var(--google-blue)] flex items-center justify-center shrink-0">
@@ -653,7 +653,7 @@
           <!-- Account Usage Limits Button -->
           <button
             id="btn-open-usage-modal"
-            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none text-left group"
+            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none text-left group"
             title="Account Quotas & Usage Limits (L)"
           >
             <div class="flex items-center gap-2.5 min-w-0">
@@ -668,7 +668,7 @@
           <!-- Remote Access Key Button -->
           <button
             id="btn-open-auth-key-modal"
-            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[var(--google-green)]/50 transition-colors select-none text-left group"
+            class="w-full p-2.5 rounded-xl m3-subcard flex items-center justify-between cursor-pointer hover:border-[color-mix(in_srgb,var(--google-green)_50%,transparent)] transition-colors select-none text-left group"
             title="Remote Access Key Configuration (K)"
           >
             <div class="flex items-center gap-2.5 min-w-0">
@@ -685,12 +685,12 @@
         </div>
 
         <!-- Preferences & Utilities Section -->
-        <div class="pt-2 border-t border-[var(--m3-outline-variant)]/60 flex items-center justify-between gap-2">
+        <div class="pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between gap-2">
           <!-- Keyboard Shortcuts Trigger Button -->
           <button
             id="btn-shortcuts-toggle"
             title="Keyboard Shortcuts (?)"
-            class="flex-1 py-1.5 px-2.5 rounded-xl m3-subcard flex items-center justify-between text-xs cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors select-none"
+            class="flex-1 py-1.5 px-2.5 rounded-xl m3-subcard flex items-center justify-between text-xs cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors select-none"
             aria-label="Keyboard Shortcuts"
           >
             <div class="flex items-center gap-2">
@@ -705,7 +705,7 @@
             <button
               id="btn-theme-toggle"
               title="Switch theme (0 to toggle)"
-              class="p-2 rounded-xl m3-subcard flex items-center justify-center text-xs cursor-pointer hover:border-[var(--google-blue)]/50 transition-colors"
+              class="p-2 rounded-xl m3-subcard flex items-center justify-center text-xs cursor-pointer hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] transition-colors"
               aria-haspopup="true"
               aria-expanded="false"
             >
@@ -1066,14 +1066,14 @@
               <select id="chat-profile-select" class="text-xs bg-[var(--m3-surface-container-high)] border border-[var(--m3-outline-variant)] text-[var(--m3-on-surface)] rounded-md px-2 py-0.5 focus:outline-none focus:border-[var(--google-blue)] cursor-pointer font-medium">
                 <!-- Dynamically populated with connected accounts -->
               </select>
-              <span id="chat-profile-badge" class="hidden text-[10px] font-medium px-1.5 py-0.2 rounded-full bg-[var(--google-yellow-container)]/60 text-[var(--google-yellow)] border border-[var(--google-yellow)]/30 items-center gap-0.5">
+              <span id="chat-profile-badge" class="hidden text-[10px] font-medium px-1.5 py-0.2 rounded-full bg-[color-mix(in_srgb,var(--google-yellow-container)_60%,transparent)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] items-center gap-0.5">
                 <i data-lucide="sparkles" class="w-2.5 h-2.5"></i> PRO
               </span>
             </div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-2">
-          <button id="btn-clear-chat" title="Clear conversation history" class="px-2.5 py-1 rounded-full text-xs text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-red)] hover:bg-[var(--google-red-container)]/30 border border-transparent hover:border-[var(--google-red)]/30 transition flex items-center gap-1">
+          <button id="btn-clear-chat" title="Clear conversation history" class="px-2.5 py-1 rounded-full text-xs text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red-container)_30%,transparent)] border border-transparent hover:border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] transition flex items-center gap-1">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Clear</span>
           </button>
@@ -1132,7 +1132,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 ml-2">
-          <button id="btn-reset-cross" title="Start new synthesis session / Clear output" class="px-2.5 py-1 rounded-full text-xs text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-blue)] hover:bg-[var(--google-blue-container)]/30 border border-transparent hover:border-[var(--google-blue)]/30 transition flex items-center gap-1">
+          <button id="btn-reset-cross" title="Start new synthesis session / Clear output" class="px-2.5 py-1 rounded-full text-xs text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-blue)] hover:bg-[color-mix(in_srgb,var(--google-blue-container)_30%,transparent)] border border-transparent hover:border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] transition flex items-center gap-1">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">New / Reset</span>
           </button>
@@ -1173,7 +1173,7 @@
 
         <!-- Cross Synthesis Loading State -->
         <div id="cross-loading-state" class="hidden space-y-4 pt-4 border-t border-[var(--m3-outline-variant)] animate-m3-enter">
-          <div class="p-4 rounded-2xl m3-subcard border border-[var(--google-blue)]/30 space-y-3.5">
+          <div class="p-4 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] space-y-3.5">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
                 <div class="google-quad-dots">
@@ -1184,7 +1184,7 @@
                 </div>
                 <span class="text-xs font-medium text-[var(--m3-on-surface)]">Multi-Account Synthesis in Progress</span>
               </div>
-              <span id="cross-elapsed-timer" class="text-[11px] font-mono text-[var(--google-blue)] bg-[var(--google-blue-container)]/50 px-2 py-0.5 rounded-full font-medium">0.0s</span>
+              <span id="cross-elapsed-timer" class="text-[11px] font-mono text-[var(--google-blue)] bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] px-2 py-0.5 rounded-full font-medium">0.0s</span>
             </div>
 
             <!-- Dynamic step status progression -->
@@ -1204,7 +1204,7 @@
             </div>
 
             <!-- Markdown preview skeleton -->
-            <div class="space-y-2.5 pt-3 border-t border-[var(--m3-outline-variant)]/40">
+            <div class="space-y-2.5 pt-3 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)]">
               <div class="h-3.5 w-1/3 rounded google-skeleton"></div>
               <div class="h-2.5 w-full rounded google-skeleton"></div>
               <div class="h-2.5 w-5/6 rounded google-skeleton"></div>
@@ -1313,7 +1313,7 @@
               <span>1. Select Notebooks to Share (<span id="batch-share-selected-nb-count">0</span>)</span>
             </label>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="btn-batch-share-preset-study" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--google-blue-container)] text-[var(--google-blue)] hover:bg-[var(--google-blue)]/20 transition flex items-center gap-1">
+              <button type="button" id="btn-batch-share-preset-study" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--google-blue-container)] text-[var(--google-blue)] hover:bg-[color-mix(in_srgb,var(--google-blue)_20%,transparent)] transition flex items-center gap-1">
                 <i data-lucide="graduation-cap" class="w-3 h-3"></i>
                 <span>All 6 Study Courses</span>
               </button>
@@ -1326,7 +1326,7 @@
             </div>
           </div>
 
-          <div id="batch-share-notebooks-list" class="max-h-48 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/60">
+          <div id="batch-share-notebooks-list" class="max-h-48 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[var(--m3-surface-container)] border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)]">
             <!-- Dynamically populated notebook items with checkboxes -->
           </div>
         </div>
@@ -1338,12 +1338,12 @@
               <i data-lucide="users" class="w-3.5 h-3.5 text-[var(--google-blue)]"></i>
               <span>2. Target Google Accounts (<span id="batch-share-selected-acc-count">0</span>)</span>
             </label>
-            <button type="button" id="btn-batch-share-toggle-all-accounts" class="px-2 py-1 rounded-md text-[11px] text-[var(--google-blue)] hover:bg-[var(--google-blue-container)]/50 transition">
+            <button type="button" id="btn-batch-share-toggle-all-accounts" class="px-2 py-1 rounded-md text-[11px] text-[var(--google-blue)] hover:bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] transition">
               Select All Other Accounts
             </button>
           </div>
 
-          <div id="batch-share-accounts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 rounded-xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]/60">
+          <div id="batch-share-accounts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 rounded-xl bg-[var(--m3-surface-container)] border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)]">
             <!-- Dynamically populated accounts with checkboxes -->
           </div>
         </div>
@@ -1355,7 +1355,7 @@
           </label>
           
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)]/60 bg-[var(--m3-surface)] cursor-pointer transition">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[color-mix(in_srgb,var(--google-blue)_60%,transparent)] bg-[var(--m3-surface)] cursor-pointer transition">
               <input type="radio" name="batch-share-role" value="editor" checked class="mt-0.5 text-[var(--google-blue)] focus:ring-0">
               <div>
                 <div class="text-xs font-medium text-[var(--m3-on-surface)] flex items-center gap-1.5">
@@ -1366,7 +1366,7 @@
               </div>
             </label>
             
-            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)]/60 bg-[var(--m3-surface)] cursor-pointer transition">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[color-mix(in_srgb,var(--google-blue)_60%,transparent)] bg-[var(--m3-surface)] cursor-pointer transition">
               <input type="radio" name="batch-share-role" value="viewer" class="mt-0.5 text-[var(--google-blue)] focus:ring-0">
               <div>
                 <div class="text-xs font-medium text-[var(--m3-on-surface)]">Viewer</div>
@@ -1404,7 +1404,7 @@
           </div>
 
           <!-- Live logs container -->
-          <div id="batch-share-logs" class="max-h-36 overflow-y-auto p-3 rounded-xl bg-[var(--m3-surface-container-lowest)] border border-[var(--m3-outline-variant)]/40 font-mono text-[11px] space-y-1 text-[var(--m3-on-surface-variant)]">
+          <div id="batch-share-logs" class="max-h-36 overflow-y-auto p-3 rounded-xl bg-[var(--m3-surface-container-lowest)] border border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)] font-mono text-[11px] space-y-1 text-[var(--m3-on-surface-variant)]">
           </div>
         </div>
 
@@ -1437,7 +1437,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h3 class="text-sm font-medium text-[var(--m3-on-surface)]">Account Usage & Quota Limits</h3>
-              <span class="text-[10px] font-mono text-[var(--google-blue)] bg-[var(--google-blue-container)]/50 px-2 py-0.5 rounded-full border border-[var(--google-blue)]/20 font-semibold" id="usage-accounts-badge">6 Accounts Fleet</span>
+              <span class="text-[10px] font-mono text-[var(--google-blue)] bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--google-blue)_20%,transparent)] font-semibold" id="usage-accounts-badge">6 Accounts Fleet</span>
             </div>
             <p class="text-xs text-[var(--m3-on-surface-subtle)]">Live Google NotebookLM plan limits, rolling 24h query quotas, and automatic reset countdowns</p>
           </div>
@@ -1462,7 +1462,7 @@
       <!-- Modal Body -->
       <div class="p-6 overflow-y-auto space-y-6 flex-1">
         <!-- Warm Worker Status Strip -->
-        <div id="usage-worker-status" class="px-4 py-2.5 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div id="usage-worker-status" class="px-4 py-2.5 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between gap-3 flex-wrap text-xs">
           <div class="flex items-center gap-2.5 min-w-0">
             <span id="worker-status-dot" class="w-2 h-2 rounded-full bg-[var(--m3-on-surface-subtle)] shrink-0"></span>
             <span class="font-semibold text-[var(--m3-on-surface)]">Warm Worker</span>
@@ -1482,7 +1482,7 @@
         <!-- Fleet KPI Cockpit Banner (3 Cards) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <!-- Fleet Health -->
-          <div class="p-4 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex items-center justify-between">
+          <div class="p-4 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between">
             <div class="space-y-0.5">
               <p class="text-[10px] uppercase tracking-wider font-semibold text-[var(--m3-on-surface-subtle)]">Fleet Quota Status</p>
               <h4 id="usage-kpi-health" class="text-base font-bold text-[var(--m3-on-surface)]">Checking fleet...</h4>
@@ -1494,7 +1494,7 @@
           </div>
 
           <!-- Average Rolling Quota -->
-          <div class="p-4 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex items-center justify-between">
+          <div class="p-4 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between">
             <div class="space-y-0.5">
               <p class="text-[10px] uppercase tracking-wider font-semibold text-[var(--m3-on-surface-subtle)]">Fleet Rolling Headroom</p>
               <h4 id="usage-kpi-rolling" class="text-base font-bold font-mono text-[var(--google-blue)]">--%</h4>
@@ -1506,7 +1506,7 @@
           </div>
 
           <!-- Total Accounts Ready -->
-          <div class="p-4 rounded-2xl m3-subcard border border-[var(--m3-outline-variant)]/60 flex items-center justify-between">
+          <div class="p-4 rounded-2xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] flex items-center justify-between">
             <div class="space-y-0.5">
               <p class="text-[10px] uppercase tracking-wider font-semibold text-[var(--m3-on-surface-subtle)]">Active Query Pool</p>
               <h4 id="usage-kpi-accounts" class="text-base font-bold font-mono text-[#81c995]">6 / 6 Ready</h4>
@@ -1565,7 +1565,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h3 class="text-sm font-medium text-[var(--m3-on-surface)]">Batch Creation & Fleet Rotation Queue</h3>
-              <span class="text-[10px] font-mono text-[var(--google-blue)] bg-[var(--google-blue-container)]/50 px-2 py-0.5 rounded-full border border-[var(--google-blue)]/20 font-semibold" id="scheduler-header-badge">Autonomous Dispatcher</span>
+              <span class="text-[10px] font-mono text-[var(--google-blue)] bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] px-2 py-0.5 rounded-full border border-[color-mix(in_srgb,var(--google-blue)_20%,transparent)] font-semibold" id="scheduler-header-badge">Autonomous Dispatcher</span>
             </div>
             <p class="text-xs text-[var(--m3-on-surface-subtle)]">Automated Cinematic Video, Audio Podcast, and Study Material generation across fleet accounts</p>
           </div>
@@ -1621,7 +1621,7 @@
             </div>
 
             <!-- Notebooks selection list -->
-            <div id="scheduler-notebooks-list" class="max-h-48 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[var(--m3-surface-container-lowest)] border border-[var(--m3-outline-variant)]/40">
+            <div id="scheduler-notebooks-list" class="max-h-48 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-[var(--m3-surface-container-lowest)] border border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)]">
               <!-- Dynamically rendered checkboxes -->
             </div>
             <p id="scheduler-selected-count-label" class="text-[11px] font-mono text-[var(--google-blue)]">0 notebooks selected</p>
@@ -1635,7 +1635,7 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <!-- Cinematic Video Card -->
-              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/20">
+              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_20%,transparent)]">
                 <input type="radio" name="scheduler-artifact-type" value="video" checked class="sr-only">
                 <div class="flex items-center justify-between mb-1">
                   <i data-lucide="video" class="w-4 h-4 text-[var(--google-blue)]"></i>
@@ -1646,7 +1646,7 @@
               </label>
 
               <!-- Audio Overview Card -->
-              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/20">
+              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_20%,transparent)]">
                 <input type="radio" name="scheduler-artifact-type" value="audio" class="sr-only">
                 <div class="flex items-center justify-between mb-1">
                   <i data-lucide="headphones" class="w-4 h-4 text-[#81c995]"></i>
@@ -1657,7 +1657,7 @@
               </label>
 
               <!-- Study Guide Card -->
-              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/20">
+              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_20%,transparent)]">
                 <input type="radio" name="scheduler-artifact-type" value="report" class="sr-only">
                 <div class="flex items-center justify-between mb-1">
                   <i data-lucide="file-text" class="w-4 h-4 text-[#fdd663]"></i>
@@ -1668,7 +1668,7 @@
               </label>
 
               <!-- Quiz & Flashcards Card -->
-              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/20">
+              <label class="flex flex-col p-3 rounded-xl border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_20%,transparent)]">
                 <input type="radio" name="scheduler-artifact-type" value="quiz" class="sr-only">
                 <div class="flex items-center justify-between mb-1">
                   <i data-lucide="help-circle" class="w-4 h-4 text-[#f28b82]"></i>
@@ -1724,7 +1724,7 @@
             </label>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/10">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]">
                 <input type="radio" name="scheduler-trigger-type" value="immediate" checked class="mt-0.5 text-[var(--google-blue)] focus:ring-0">
                 <div>
                   <div class="text-xs font-medium text-[var(--m3-on-surface)]">Immediate Background</div>
@@ -1732,7 +1732,7 @@
                 </div>
               </label>
 
-              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/10">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]">
                 <input type="radio" name="scheduler-trigger-type" value="next_reset_window" class="mt-0.5 text-[var(--google-blue)] focus:ring-0">
                 <div>
                   <div class="text-xs font-medium text-[var(--m3-on-surface)]">Next Reset Window</div>
@@ -1740,7 +1740,7 @@
                 </div>
               </label>
 
-              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[var(--google-blue-container)]/10">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--m3-outline-variant)] hover:border-[var(--google-blue)] bg-[var(--m3-surface)] cursor-pointer transition has-[:checked]:border-[var(--google-blue)] has-[:checked]:bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]">
                 <input type="radio" name="scheduler-trigger-type" value="custom_time" class="mt-0.5 text-[var(--google-blue)] focus:ring-0">
                 <div>
                   <div class="text-xs font-medium text-[var(--m3-on-surface)]">Custom Date / Time</div>
@@ -1762,19 +1762,19 @@
           
           <!-- Summary Cards -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="p-3 rounded-xl m3-subcard border border-[var(--m3-outline-variant)]/60 text-center">
+            <div class="p-3 rounded-xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] text-center">
               <p class="text-[10px] uppercase font-semibold text-[var(--m3-on-surface-subtle)]">Rendering</p>
               <h4 id="queue-stat-rendering" class="text-lg font-bold text-[var(--google-blue)] font-mono">0</h4>
             </div>
-            <div class="p-3 rounded-xl m3-subcard border border-[var(--m3-outline-variant)]/60 text-center">
+            <div class="p-3 rounded-xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] text-center">
               <p class="text-[10px] uppercase font-semibold text-[var(--m3-on-surface-subtle)]">Queued (Waves)</p>
               <h4 id="queue-stat-queued" class="text-lg font-bold text-[#fdd663] font-mono">0</h4>
             </div>
-            <div class="p-3 rounded-xl m3-subcard border border-[var(--m3-outline-variant)]/60 text-center">
+            <div class="p-3 rounded-xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] text-center">
               <p class="text-[10px] uppercase font-semibold text-[var(--m3-on-surface-subtle)]">Completed</p>
               <h4 id="queue-stat-completed" class="text-lg font-bold text-[#81c995] font-mono">0</h4>
             </div>
-            <div class="p-3 rounded-xl m3-subcard border border-[var(--m3-outline-variant)]/60 text-center">
+            <div class="p-3 rounded-xl m3-subcard border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] text-center">
               <p class="text-[10px] uppercase font-semibold text-[var(--m3-on-surface-subtle)]">Fleet Workers</p>
               <h4 id="queue-stat-workers" class="text-lg font-bold text-[var(--m3-on-surface)] font-mono">6 Idle</h4>
             </div>
@@ -1863,7 +1863,7 @@
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span>Scan Folder</span>
             </button>
-            <button id="btn-unlink-folder-mapping" class="google-btn-outlined hidden px-3 py-2 text-xs text-[var(--google-red)] hover:bg-[var(--google-red-container)]/30 border-[var(--google-red)]/30 shrink-0 cursor-pointer" title="Unlink folder">
+            <button id="btn-unlink-folder-mapping" class="google-btn-outlined hidden px-3 py-2 text-xs text-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red-container)_30%,transparent)] border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] shrink-0 cursor-pointer" title="Unlink folder">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1912,7 +1912,7 @@
         </div>
 
         <!-- Ingestion Progress Banner (Active when sync is running) -->
-        <div id="folder-sync-progress-banner" class="hidden p-3 rounded-xl bg-[var(--google-blue-container)]/30 border border-[var(--google-blue)]/30 text-xs flex items-center justify-between animate-pulse">
+        <div id="folder-sync-progress-banner" class="hidden p-3 rounded-xl bg-[color-mix(in_srgb,var(--google-blue-container)_30%,transparent)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] text-xs flex items-center justify-between animate-pulse">
           <div class="flex items-center gap-2">
             <div class="google-quad-dots scale-75">
               <span class="google-quad-dot"></span>
@@ -1957,7 +1957,7 @@
           Close
         </button>
         <div class="flex items-center gap-2">
-          <button id="btn-sync-stale-docs" class="google-btn-outlined hidden text-[var(--google-yellow)] border-[var(--google-yellow)]/40 hover:bg-[var(--google-yellow-container)]/20 px-3 py-1.5 text-xs items-center gap-1.5 cursor-pointer">
+          <button id="btn-sync-stale-docs" class="google-btn-outlined hidden text-[var(--google-yellow)] border-[color-mix(in_srgb,var(--google-yellow)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--google-yellow-container)_20%,transparent)] px-3 py-1.5 text-xs items-center gap-1.5 cursor-pointer">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             <span>Refresh Stale Docs</span>
           </button>
@@ -1972,7 +1972,7 @@
   </div>
 
   <!-- Floating Background Query Dock Pill -->
-  <div id="floating-query-dock" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden items-center gap-3 px-4 py-2.5 rounded-full bg-[var(--m3-surface-container-high)] border border-[var(--google-blue)]/50 shadow-2xl animate-m3-enter cursor-pointer hover:border-[var(--google-blue)] hover:shadow-blue-500/20 transition-all backdrop-blur-md">
+  <div id="floating-query-dock" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 hidden items-center gap-3 px-4 py-2.5 rounded-full bg-[var(--m3-surface-container-high)] border border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] shadow-2xl animate-m3-enter cursor-pointer hover:border-[var(--google-blue)] hover:shadow-blue-500/20 transition-all backdrop-blur-md">
     <div class="flex items-center gap-2">
       <div class="google-quad-dots scale-75">
         <span class="google-quad-dot"></span>

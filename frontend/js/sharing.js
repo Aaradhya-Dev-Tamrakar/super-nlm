@@ -99,14 +99,14 @@ export function renderBatchShareNotebooksList() {
     const ownerLabel = ownerProfile ? ownerProfile.displayName : nb.profileName || 'Personal';
 
     return `
-      <label class="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--m3-surface-container-high)] cursor-pointer transition border border-transparent ${isChecked ? 'bg-[var(--m3-surface-container-high)] border-[var(--google-blue)]/30' : ''}">
+      <label class="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--m3-surface-container-high)] cursor-pointer transition border border-transparent ${isChecked ? 'bg-[var(--m3-surface-container-high)] border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)]' : ''}">
         <div class="flex items-center gap-2.5 min-w-0">
           <input type="checkbox" value="${nb.id}" class="batch-share-nb-check rounded bg-[var(--m3-surface)] border-[var(--m3-outline)] text-[var(--google-blue)] focus:ring-0 cursor-pointer" ${isChecked ? 'checked' : ''}>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-xs font-medium text-[var(--m3-on-surface)] truncate max-w-xs sm:max-w-md">${escapeHtml(nb.title)}</span>
               ${code ? `<span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] font-medium">${escapeHtml(code)}</span>` : ''}
-              ${isStudy ? `<span class="text-[9px] px-1.5 py-0.2 rounded-full bg-[var(--google-yellow-container)]/80 text-[var(--google-yellow)] font-medium">Study Course</span>` : ''}
+              ${isStudy ? `<span class="text-[9px] px-1.5 py-0.2 rounded-full bg-[color-mix(in_srgb,var(--google-yellow-container)_80%,transparent)] text-[var(--google-yellow)] font-medium">Study Course</span>` : ''}
             </div>
             <div class="text-[10px] text-[var(--m3-on-surface-subtle)] flex items-center gap-2 mt-0.5">
               <span>${nb.source_count || 0} sources</span>
@@ -130,9 +130,9 @@ export function renderBatchShareNotebooksList() {
       const parent = e.target.closest('label');
       if (parent) {
         if (e.target.checked) {
-          parent.classList.add('bg-[var(--m3-surface-container-high)]', 'border-[var(--google-blue)]/30');
+          parent.classList.add('bg-[var(--m3-surface-container-high)]', 'border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)]');
         } else {
-          parent.classList.remove('bg-[var(--m3-surface-container-high)]', 'border-[var(--google-blue)]/30');
+          parent.classList.remove('bg-[var(--m3-surface-container-high)]', 'border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)]');
         }
       }
       updateBatchShareCounts();
@@ -149,14 +149,14 @@ export function renderBatchShareAccountsList() {
     const isOwnerCandidate = p.id === 'main';
 
     return `
-      <label class="flex items-center justify-between p-2.5 rounded-lg border border-[var(--m3-outline-variant)]/60 hover:border-[var(--google-blue)]/50 bg-[var(--m3-surface)] cursor-pointer transition ${isChecked ? 'border-[var(--google-blue)] bg-[var(--google-blue-container)]/10' : ''}">
+      <label class="flex items-center justify-between p-2.5 rounded-lg border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] hover:border-[color-mix(in_srgb,var(--google-blue)_50%,transparent)] bg-[var(--m3-surface)] cursor-pointer transition ${isChecked ? 'border-[var(--google-blue)] bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]' : ''}">
         <div class="flex items-center gap-2.5 min-w-0">
           <input type="checkbox" value="${p.id}" class="batch-share-acc-check rounded bg-[var(--m3-surface-container)] border-[var(--m3-outline)] text-[var(--google-blue)] focus:ring-0 cursor-pointer" ${isChecked ? 'checked' : ''}>
           <div class="w-3 h-3 rounded-full shrink-0" style="background-color: ${p.color || '#8ab4f8'};"></div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="text-xs font-medium text-[var(--m3-on-surface)] truncate">${escapeHtml(p.displayName)}</span>
-              ${p.tier === 'pro' ? `<span class="text-[9px] px-1 py-0.1 rounded-full bg-[var(--google-yellow-container)]/80 text-[var(--google-yellow)] font-medium">PRO AI</span>` : ''}
+              ${p.tier === 'pro' ? `<span class="text-[9px] px-1 py-0.1 rounded-full bg-[color-mix(in_srgb,var(--google-yellow-container)_80%,transparent)] text-[var(--google-yellow)] font-medium">PRO AI</span>` : ''}
               ${isOwnerCandidate ? `<span class="text-[9px] px-1 py-0.1 rounded-full bg-[var(--google-blue-container)] text-[var(--google-blue)] font-medium">Manager</span>` : ''}
             </div>
             <div class="text-[10px] text-[var(--m3-on-surface-subtle)] truncate font-mono">${escapeHtml(p.email || 'No email')}</div>
@@ -177,9 +177,9 @@ export function renderBatchShareAccountsList() {
       const parent = e.target.closest('label');
       if (parent) {
         if (e.target.checked) {
-          parent.classList.add('border-[var(--google-blue)]', 'bg-[var(--google-blue-container)]/10');
+          parent.classList.add('border-[var(--google-blue)]', 'bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]');
         } else {
-          parent.classList.remove('border-[var(--google-blue)]', 'bg-[var(--google-blue-container)]/10');
+          parent.classList.remove('border-[var(--google-blue)]', 'bg-[color-mix(in_srgb,var(--google-blue-container)_10%,transparent)]');
         }
       }
       updateBatchShareCounts();

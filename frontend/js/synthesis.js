@@ -30,7 +30,7 @@ export function renderCrossSynthesisResults(data) {
       <div class="nlm-markdown text-xs leading-relaxed space-y-3 font-sans text-[var(--m3-on-surface)]">
         ${renderMarkdown(data.synthesizedBrief)}
       </div>
-      <details class="mt-6 pt-3.5 border-t border-[var(--m3-outline-variant)]/60 group">
+      <details class="mt-6 pt-3.5 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] group">
         <summary class="text-[11px] font-medium text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-blue)] cursor-pointer select-none flex items-center gap-2 transition py-1">
           <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform group-open:rotate-90"></i>
           <span>Inspect Raw Source Extracts (${data.notebookResults?.length || 0} Notebooks)</span>
@@ -42,7 +42,7 @@ export function renderCrossSynthesisResults(data) {
     `;
   } else {
     const fallbackNotice = data.synthesisError
-      ? `<div class="p-3 rounded-xl bg-[var(--google-yellow-container)]/30 border border-[var(--google-yellow)]/40 text-xs text-[var(--m3-on-surface)] mb-3 flex items-center gap-2">
+      ? `<div class="p-3 rounded-xl bg-[color-mix(in_srgb,var(--google-yellow-container)_30%,transparent)] border border-[color-mix(in_srgb,var(--google-yellow)_40%,transparent)] text-xs text-[var(--m3-on-surface)] mb-3 flex items-center gap-2">
            <i data-lucide="alert-circle" class="w-4 h-4 text-[var(--google-yellow)] shrink-0"></i>
            <span>Stage 2 LLM synthesis was skipped or unavailable (${escapeHtml(data.synthesisError)}). Displaying raw parallel extractions below.</span>
          </div>`

@@ -178,7 +178,7 @@ export function renderAgendaEventItem(event, isToday) {
   if (event.matched_notebook) {
     const nb = event.matched_notebook;
     const courseCodeBadge = nb.course_code ? `
-      <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--google-green-container)] text-[var(--google-green)] border border-[var(--google-green)]/30">
+      <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--google-green-container)] text-[var(--google-green)] border border-[color-mix(in_srgb,var(--google-green)_30%,transparent)]">
         ${escapeHtml(nb.course_code)}
       </span>
     ` : '';
@@ -223,7 +223,7 @@ export function renderAgendaEventItem(event, isToday) {
       <div class="min-w-0 space-y-1 pl-1">
         <div class="flex items-center gap-2 flex-wrap">
           ${typeTag}
-          <span class="text-[11px] font-mono text-[var(--google-blue)] font-medium bg-[var(--google-blue-container)]/40 px-2 py-0.5 rounded-full">
+          <span class="text-[11px] font-mono text-[var(--google-blue)] font-medium bg-[color-mix(in_srgb,var(--google-blue-container)_40%,transparent)] px-2 py-0.5 rounded-full">
             ${escapeHtml(dateStr)} • ${escapeHtml(timeStr)}
           </span>
           ${event.location ? `<span class="text-[10px] text-[var(--m3-on-surface-subtle)] truncate max-w-[160px] flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> ${escapeHtml(event.location)}</span>` : ''}

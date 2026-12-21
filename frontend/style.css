@@ -159,6 +159,11 @@ html.dark {
   box-sizing: border-box;
 }
 
+/* Tailwind preflight sets #e5e7eb on every border; html prefix outranks it regardless of load order. */
+html *, html *::before, html *::after {
+  border-color: var(--m3-outline-variant);
+}
+
 body {
   font-family: var(--font-google);
   background-color: var(--m3-surface);

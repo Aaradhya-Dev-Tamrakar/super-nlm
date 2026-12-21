@@ -59,19 +59,19 @@ export function renderAuthAlertBanner() {
               Notebooks from <strong class="text-[var(--google-red)]">${summaryNames}</strong> cannot be displayed or queried until re-authenticated.
             </p>
             ${expiredProfiles.some(p => p.lastError) ? `
-              <p class="text-[11px] font-mono text-[var(--m3-on-surface-subtle)] bg-[var(--m3-surface-container-low)] px-2.5 py-1 rounded-lg border border-[var(--m3-outline-variant)]/60 truncate max-w-2xl" title="${escapeHtml(expiredProfiles.slice(0, 5).map(p => `${p.displayName}: ${p.lastError || ''}`).join(' | '))}">
+              <p class="text-[11px] font-mono text-[var(--m3-on-surface-subtle)] bg-[var(--m3-surface-container-low)] px-2.5 py-1 rounded-lg border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] truncate max-w-2xl" title="${escapeHtml(expiredProfiles.slice(0, 5).map(p => `${p.displayName}: ${p.lastError || ''}`).join(' | '))}">
                 Error: ${escapeHtml(expiredProfiles.slice(0, 2).map(p => `${p.displayName}: ${(p.lastError || 'Session expired').split('\n')[0]}`).join(' • '))}${expiredProfiles.length > 2 ? ` (+${expiredProfiles.length - 2} more)` : ''}
               </p>
             ` : ''}
           </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap ${isMany ? 'pt-2 border-t border-[var(--m3-outline-variant)]/40' : 'self-end md:self-center w-full md:w-auto justify-end pt-2 md:pt-0 border-t md:border-t-0 border-[var(--m3-outline-variant)]/40'}">
+        <div class="flex items-center gap-2 flex-wrap ${isMany ? 'pt-2 border-t border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)]' : 'self-end md:self-center w-full md:w-auto justify-end pt-2 md:pt-0 border-t md:border-t-0 border-[color-mix(in_srgb,var(--m3-outline-variant)_40%,transparent)]'}">
           ${inlineButtons.map(p => `
             <button
               type="button"
               onclick="handleTriggerLogin('${escapeHtml(p.id)}')"
-              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white shadow-sm cursor-pointer"
+              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white shadow-sm cursor-pointer"
               title="Authenticate ${escapeHtml(p.displayName)} with Chrome"
             >
               <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
@@ -82,7 +82,7 @@ export function renderAuthAlertBanner() {
             <button
               type="button"
               id="btn-manage-expired-accounts"
-              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white shadow-sm cursor-pointer"
+              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white shadow-sm cursor-pointer"
               title="Review all ${expiredProfiles.length} accounts needing login"
             >
               <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -363,7 +363,7 @@ export function renderAccountsModalList() {
 
     return `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl m3-subcard transition-all gap-3 ${
-        isExpired ? 'border-2 border-[var(--google-red)]/50 bg-[var(--google-red-container)]/10 shadow-sm' : 'hover:border-[var(--m3-outline)]'
+        isExpired ? 'border-2 border-[color-mix(in_srgb,var(--google-red)_50%,transparent)] bg-[color-mix(in_srgb,var(--google-red-container)_10%,transparent)] shadow-sm' : 'hover:border-[var(--m3-outline)]'
       } ${isSelected ? 'ring-1 ring-[var(--google-blue)]' : ''}">
         <div class="flex items-start sm:items-center gap-3 min-w-0">
           <input
@@ -383,11 +383,11 @@ export function renderAccountsModalList() {
               <span class="text-xs font-semibold text-[var(--m3-on-surface)] tracking-normal ${isExpired ? 'text-[var(--google-red)] font-bold' : ''}">${escapeHtml(p.displayName)}</span>
               <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-subtle)] border border-[var(--m3-outline-variant)]">${escapeHtml(p.id)}</span>
               ${isExpired ? `
-                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[var(--google-red)]/30 flex items-center gap-1">
+                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] flex items-center gap-1">
                   <i data-lucide="alert-triangle" class="w-2.5 h-2.5"></i> AUTH EXPIRED
                 </span>
               ` : (isChecking ? `
-                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--google-blue-container)]/60 text-[var(--google-blue)] border border-[var(--google-blue)]/30 flex items-center gap-1">
+                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-blue-container)_60%,transparent)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] flex items-center gap-1">
                   <i data-lucide="loader-2" class="w-2.5 h-2.5 animate-spin"></i> SIGNING IN
                 </span>
               ` : (isNotLoggedIn ? `
@@ -396,11 +396,11 @@ export function renderAccountsModalList() {
                 </span>
               ` : ''))}
               ${isPro ? `
-                <span class="text-[9px] font-medium px-2 py-0.5 rounded-full bg-[var(--google-yellow-container)]/50 text-[var(--google-yellow)] border border-[var(--google-yellow)]/30 flex items-center gap-1">
+                <span class="text-[9px] font-medium px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-yellow-container)_50%,transparent)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] flex items-center gap-1">
                   <i data-lucide="sparkles" class="w-2.5 h-2.5"></i> DEFAULT PRO
                 </span>
               ` : (p.tier === 'pro' ? `
-                <span class="text-[9px] font-medium px-2 py-0.5 rounded-full bg-[var(--google-blue-container)]/50 text-[var(--google-blue)] border border-[var(--google-blue)]/30 flex items-center gap-1">
+                <span class="text-[9px] font-medium px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-blue-container)_50%,transparent)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] flex items-center gap-1">
                   PRO
                 </span>
               ` : '')}
@@ -412,7 +412,7 @@ export function renderAccountsModalList() {
             </div>
             <p class="text-[11px] text-[var(--m3-on-surface-subtle)] font-mono mt-0.5 truncate">${escapeHtml(p.email || 'No email reported yet')}</p>
             ${isExpired && p.lastError ? `
-              <p class="text-[10px] text-[var(--google-red)] font-mono mt-1 bg-[var(--m3-surface-container)] px-2 py-0.5 rounded border border-[var(--google-red)]/20 truncate max-w-sm" title="${escapeHtml(p.lastError)}">
+              <p class="text-[10px] text-[var(--google-red)] font-mono mt-1 bg-[var(--m3-surface-container)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--google-red)_20%,transparent)] truncate max-w-sm" title="${escapeHtml(p.lastError)}">
                 ${escapeHtml(p.lastError)}
               </p>
             ` : ''}
@@ -438,7 +438,7 @@ export function renderAccountsModalList() {
             title="Authenticate with Google Chrome (reuses existing browser profile)"
             class="btn-account-login ${
               isExpired
-                ? 'google-btn-primary bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white shadow-sm'
+                ? 'google-btn-primary bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white shadow-sm'
                 : 'google-btn-outlined'
             } px-2.5 py-1 text-xs font-medium cursor-pointer flex items-center gap-1"
           >
@@ -463,7 +463,7 @@ export function renderAccountsModalList() {
               data-action="set-pro"
               data-profile-id="${escapeHtml(p.id)}"
               title="Set this account as the primary Pro AI synthesis engine"
-              class="btn-account-set-pro google-btn-tonal px-2.5 py-1 text-xs text-[var(--google-yellow)] bg-[var(--google-yellow-container)]/40 hover:bg-[var(--google-yellow-container)]/70 border border-[var(--google-yellow)]/30 cursor-pointer"
+              class="btn-account-set-pro google-btn-tonal px-2.5 py-1 text-xs text-[var(--google-yellow)] bg-[color-mix(in_srgb,var(--google-yellow-container)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--google-yellow-container)_70%,transparent)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] cursor-pointer"
             >
               Make Pro
             </button>
@@ -474,7 +474,7 @@ export function renderAccountsModalList() {
             data-action="delete"
             data-profile-id="${escapeHtml(p.id)}"
             title="Delete account profile"
-            class="btn-account-delete p-1.5 rounded-full text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-red)] hover:bg-[var(--google-red-container)]/30 transition cursor-pointer"
+            class="btn-account-delete p-1.5 rounded-full text-[var(--m3-on-surface-subtle)] hover:text-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red-container)_30%,transparent)] transition cursor-pointer"
           >
             <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
           </button>
@@ -536,7 +536,7 @@ export function renderAccountsModalList() {
           <button
             type="button"
             id="btn-accounts-remove-selected"
-            class="google-btn-primary px-2.5 py-1 text-[11px] font-semibold bg-[var(--google-red)] hover:bg-[var(--google-red)]/90 text-white cursor-pointer"
+            class="google-btn-primary px-2.5 py-1 text-[11px] font-semibold bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white cursor-pointer"
           >
             Remove Selected (${selectedAccountIds.size})
           </button>
@@ -545,7 +545,7 @@ export function renderAccountsModalList() {
           <button
             type="button"
             id="btn-accounts-remove-expired"
-            class="google-btn-tonal px-2.5 py-1 text-[11px] font-semibold text-[var(--google-red)] bg-[var(--google-red-container)]/40 hover:bg-[var(--google-red-container)]/70 border border-[var(--google-red)]/30 cursor-pointer"
+            class="google-btn-tonal px-2.5 py-1 text-[11px] font-semibold text-[var(--google-red)] bg-[color-mix(in_srgb,var(--google-red-container)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--google-red-container)_70%,transparent)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] cursor-pointer"
           >
             Remove All Expired (${expiredIds.length})
           </button>
