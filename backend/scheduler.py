@@ -548,7 +548,7 @@ class JobScheduler:
                 raise ValueError("Polling timed out; retry this job to resume checking the same artifact")
             stage = "download"
             extension = {"video": ".mp4", "audio": ".m4a", "report": ".md", "slides": ".pdf",
-                         "infographic": ".png", "mindmap": ".json", "quiz": ".md",
+                         "infographic": ".png", "comic": ".pdf", "mindmap": ".json", "quiz": ".md",
                          "flashcards": ".md", "data-table": ".csv"}[job.artifact_type]
             DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
             name_lease = ProcessLease(DOWNLOADS_DIR / ".super-nlm.lock")

@@ -214,7 +214,7 @@ class ScheduledJob(BaseModel):
     notebook_title: str
     assigned_profile_id: str | None = None
     preferred_profile_id: str | None = None
-    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table"] = "video"
+    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table", "comic"] = "video"
     format_option: str | None = "cinematic"
     style: str | None = "auto_select"
     custom_prompt: str | None = None
@@ -243,7 +243,7 @@ class ScheduledJob(BaseModel):
 
 class BatchScheduleRequest(BaseModel):
     notebook_ids: list[str] = Field(..., min_length=1, description="Target notebook IDs")
-    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table"] = "video"
+    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table", "comic"] = "video"
     format_option: str | None = None
     style: str | None = "auto_select"
     custom_prompt: str | None = None
@@ -261,7 +261,7 @@ class BatchScheduleRequest(BaseModel):
 
 class SingleScheduleRequest(BaseModel):
     notebook_id: str
-    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table"] = "video"
+    artifact_type: Literal["video", "audio", "report", "quiz", "flashcards", "mindmap", "slides", "infographic", "data-table", "comic"] = "video"
     format_option: str | None = None
     style: str | None = "auto_select"
     custom_prompt: str | None = None

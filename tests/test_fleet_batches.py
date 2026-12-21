@@ -110,6 +110,55 @@ async def test_cli_creation_and_download_flags(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_comic_creation_download_and_models(monkeypatch, tmp_path):
+    from backend.batch_downloads import EXTENSIONS
+    from backend.models import BatchScheduleRequest, ScheduledJob, SingleScheduleRequest
+    from backend.nlm_client import create_studio_artifact, download_studio_artifact
+
+    assert EXTENSIONS["comic"] == ".pdf"
+    assert BatchScheduleRequest(notebook_ids=[NB], artifact_type="comic").artifact_type == "comic"
+    assert SingleScheduleRequest(notebook_id=NB, artifact_type="comic").artifact_type == "comic"
+    assert ScheduledJob(id="comic-1", notebook_id=NB, notebook_title="Story", artifact_type="comic", created_at="2026-01-01").artifact_type == "comic"
+
+    command = AsyncMock(return_value={"success": True, "stdout": "{}"})
+    monkeypatch.setattr("backend.nlm_client.run_nlm_cmd", command)
+
+    await create_studio_artifact(
+        "account",
+        NB,
+        "comic",
+        format_option="long",
+        style="watercolor",
+        custom_prompt="Chapter 1 narrative",
+    )
+    args = command.call_args.args[0]
+    assert args[:3] == ["comic", "create", NB]
+    assert args[args.index("--length") + 1] == "long"
+    assert args[args.index("--style") + 1] == "watercolor"
+    assert args[args.index("--focus") + 1] == "Chapter 1 narrative"
+
+    await create_studio_artifact(
+        "account",
+        NB,
+        "comic",
+        format_option="portrait",
+        style="auto_select",
+    )
+    args = command.call_args.args[0]
+    assert args[args.index("--orientation") + 1] == "portrait"
+    assert "--style" not in args
+
+    await download_studio_artifact(
+        "account", NB, "comic", AID, str(tmp_path / "comic.pdf")
+    )
+    args = command.call_args.args[0]
+    assert args[:2] == ["download", "comic"]
+    assert "--profile" not in args
+    assert command.call_args.kwargs["profile_id"] == "account"
+    assert "--no-progress" in args
+
+
+@pytest.mark.asyncio
 async def test_cancellation_records_accepted_submission_for_restart(monkeypatch):
     import asyncio
 
