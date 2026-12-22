@@ -41,9 +41,12 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Markdown & HTML Sanitizer -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=2.14">
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/style.css?v=2.15">
 </head>
 <body class="min-h-[100dvh] font-sans antialiased flex flex-col selection:bg-[#8ab4f8]/30">
 
@@ -276,7 +279,7 @@
       </div>
 
       <!-- GOOGLE CALENDAR TODAY'S AGENDA & STUDY COPILOT -->
-      <section id="calendar-agenda-section" class="m3-card p-4 transition-all duration-300 hidden">
+      <section id="calendar-agenda-section" class="m3-card p-4 transition-opacity duration-300 hidden">
         <!-- Header Bar with Toggle & Refresh -->
         <div class="flex items-center justify-between gap-3 cursor-pointer select-none" id="agenda-header-toggle">
           <div class="flex items-center gap-2.5">
@@ -1400,7 +1403,7 @@
 
           <!-- Progress bar -->
           <div class="w-full h-1.5 rounded-full bg-[var(--m3-surface-container-highest)] overflow-hidden">
-            <div id="batch-share-progress-bar" class="h-full bg-[var(--google-blue)] rounded-full transition-all duration-300 w-0"></div>
+            <div id="batch-share-progress-bar" class="h-full bg-[var(--google-blue)] rounded-full w-full origin-left transition-transform duration-300" style="transform: scaleX(0);"></div>
           </div>
 
           <!-- Live logs container -->
@@ -1887,7 +1890,7 @@
             <span id="folder-capacity-label" class="font-mono text-[var(--m3-on-surface-variant)] text-[11px]">0 / 300 sources</span>
           </div>
           <div class="capacity-meter-track">
-            <div id="folder-capacity-bar" class="capacity-meter-fill" style="width: 0%;"></div>
+            <div id="folder-capacity-bar" class="capacity-meter-fill" style="transform: scaleX(0);"></div>
           </div>
         </div>
 

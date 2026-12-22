@@ -45,7 +45,7 @@ export function applySidebarCollapsed(collapsed, save = true) {
     if (toggleBtn) toggleBtn.classList.remove('active');
     if (toggleIcon) toggleIcon.setAttribute('data-lucide', 'panel-left');
   }
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide && toggleBtn) lucide.createIcons({ root: toggleBtn });
 }
 
 export function toggleRightSidebarCollapse() {
@@ -74,7 +74,7 @@ export function applyRightSidebarCollapsed(collapsed, save = true) {
     if (toggleBtn) toggleBtn.classList.add('active');
     if (toggleIcon) toggleIcon.setAttribute('data-lucide', 'panel-right');
   }
-  if (window.lucide) lucide.createIcons();
+  if (window.lucide && toggleBtn) lucide.createIcons({ root: toggleBtn });
 }
 
 export function initTheme() {
@@ -127,7 +127,8 @@ export function applyTheme(theme, save = true) {
       }
     });
 
-    if (window.lucide) lucide.createIcons();
+    const themeIconHost = iconEl?.parentElement;
+    if (window.lucide && themeIconHost) lucide.createIcons({ root: themeIconHost });
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
