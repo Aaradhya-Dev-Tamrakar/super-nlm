@@ -371,7 +371,7 @@ export function renderUsageModal() {
 
           <!-- Progress Bar -->
           <div class="quota-meter-track">
-            <div class="quota-meter-fill ${rollingColorClass}" style="width: ${Math.min(100, Math.max(0, rollingUsed))}%;"></div>
+            <div class="quota-meter-fill ${rollingColorClass}" style="transform: scaleX(${Math.min(1, Math.max(0, rollingUsed / 100))});"></div>
           </div>
 
           <div class="flex items-center justify-between text-[11px] text-[var(--m3-on-surface-variant)] pt-0.5">
@@ -395,7 +395,7 @@ export function renderUsageModal() {
             </span>
           </div>
           <div class="quota-meter-track" style="height: 4px;">
-            <div class="quota-meter-fill ${weeklyUsed >= 90 ? 'critical' : 'healthy'}" style="width: ${Math.min(100, Math.max(0, weeklyUsed))}%;"></div>
+            <div class="quota-meter-fill ${weeklyUsed >= 90 ? 'critical' : 'healthy'}" style="transform: scaleX(${Math.min(1, Math.max(0, weeklyUsed / 100))});"></div>
           </div>
           <div class="flex items-center justify-between text-[10px] text-[var(--m3-on-surface-subtle)]">
             <span>Tier: <span class="uppercase font-mono font-medium text-[var(--m3-on-surface-variant)]">${escapeHtml(p.tier)}</span></span>

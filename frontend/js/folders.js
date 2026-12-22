@@ -138,7 +138,7 @@ export function renderFolderStatusUI(data) {
     capLabel.textContent = `${used} / ${max} sources (${max - used} slots free)`;
   }
   if (capBar) {
-    capBar.style.width = `${pct}%`;
+    capBar.style.transform = `scaleX(${pct / 100})`;
     if (pct >= 85) {
       capBar.classList.add('near-limit');
     } else {

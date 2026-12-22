@@ -187,7 +187,7 @@ export function renderLoaderBubble(notebookId) {
               <span class="google-quad-dot"></span>
               <span class="google-quad-dot"></span>
             </div>
-            <span id="loader-phase-text-${notebookId}" class="transition-all duration-300 font-sans">
+            <span id="loader-phase-text-${notebookId}" class="transition-opacity duration-300 font-sans">
               Gemini Notebook is synthesizing...
             </span>
           </div>

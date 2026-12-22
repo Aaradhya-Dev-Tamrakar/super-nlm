@@ -3,8 +3,6 @@
    Pure #ffffff light canvas, crisp blue accent, teal live detail (no violet)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Text:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 :root {
   --font-google: 'Google Sans', 'Google Sans Text', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --font-mono: 'Roboto Mono', 'JetBrains Mono', monospace;
@@ -174,12 +172,24 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  transform: translateZ(0);
+  background-repeat: no-repeat;
+}
+
 html:not(.dark) body {
   background-color: #ffffff;
+}
+
+html:not(.dark) body::before {
   background-image:
     radial-gradient(ellipse 68% 54% at 52% 46%, rgba(147, 197, 253, 0.30) 0%, rgba(191, 219, 254, 0.16) 44%, transparent 76%),
     radial-gradient(ellipse 50% 42% at 52% 100%, rgba(59, 130, 246, 0.14) 0%, transparent 70%);
-  background-attachment: fixed;
 }
 
 html:not(.dark) .google-app-bar {
@@ -190,10 +200,8 @@ html:not(.dark) .google-app-bar {
 }
 
 html:not(.dark) .m3-card {
-  background-color: rgba(255, 255, 255, 0.86);
+  background-color: rgba(255, 255, 255, 0.92);
   border-color: rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 html:not(.dark) .m3-card:hover {
@@ -220,10 +228,12 @@ html:not(.dark) .google-search-pill:hover {
 
 html.dark body {
   background-color: #14171f;
+}
+
+html.dark body::before {
   background-image:
     radial-gradient(ellipse 68% 54% at 52% 48%, rgba(29, 75, 255, 0.16) 0%, rgba(29, 75, 255, 0.08) 46%, transparent 78%),
     radial-gradient(ellipse 48% 42% at 52% 100%, rgba(56, 139, 253, 0.12) 0%, transparent 70%);
-  background-attachment: fixed;
 }
 
 html.dark .google-app-bar {
@@ -234,10 +244,8 @@ html.dark .google-app-bar {
 }
 
 html.dark .m3-card {
-  background-color: rgba(27, 31, 41, 0.88);
+  background-color: rgba(27, 31, 41, 0.94);
   border-color: rgba(255, 255, 255, 0.10);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 html.dark .m3-card:hover {
@@ -340,8 +348,7 @@ h2 {
   box-shadow: var(--m3-shadow-card);
   transition: transform 0.2s var(--ease-m3-expressive), 
               background-color 0.2s ease, 
-              border-color 0.2s ease, 
-              box-shadow 0.2s ease;
+              border-color 0.2s ease;
   position: relative;
   overflow: hidden;
   user-select: none;
@@ -356,7 +363,6 @@ h2 {
   border-color: var(--m3-outline);
   transform: translateY(-2px);
   box-shadow: var(--m3-shadow-card-hover);
-  will-change: transform;
 }
 
 .m3-card.selected {
@@ -538,7 +544,6 @@ html.dark .nav-icon-btn.active {
 .m3-dialog.modal-open {
   transform: scale(1);
   opacity: 1;
-  will-change: transform, opacity;
 }
 
 /* ==========================================================================
@@ -570,7 +575,6 @@ html.dark .nav-icon-btn.active {
 /* Tactile Micro-Interactions */
 .m3-card:active {
   transform: translateY(-1px) scale(0.992) !important;
-  will-change: transform;
 }
 
 .m3-chip:active,
@@ -610,7 +614,6 @@ html.dark .nav-icon-btn.active {
 
 .animate-m3-stagger {
   animation: m3-card-fade 0.3s var(--ease-m3-decelerate) backwards;
-  will-change: transform, opacity;
 }
 
 /* Google Quad-Color Loading Wave (Gemini / Gemini Notebook Style) */
@@ -671,6 +674,8 @@ html.dark .nav-icon-btn.active {
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
+  width: 100%;
   background: linear-gradient(
     90deg,
     var(--google-blue) 0%,
@@ -679,7 +684,8 @@ html.dark .nav-icon-btn.active {
     var(--google-green) 100%
   );
   border-radius: 9999px;
-  will-change: left, right;
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .m3-linear-progress-bar-primary {
@@ -692,89 +698,100 @@ html.dark .nav-icon-btn.active {
 
 @keyframes m3-linear-progress-indeterminate-1 {
   0% {
-    left: -35%;
-    right: 100%;
+    transform: translateX(-35%) scaleX(0.35);
   }
-  60% {
-    left: 100%;
-    right: -90%;
-  }
-  100% {
-    left: 100%;
-    right: -90%;
+  60%, 100% {
+    transform: translateX(100%) scaleX(0.9);
   }
 }
 
 @keyframes m3-linear-progress-indeterminate-2 {
   0% {
-    left: -200%;
-    right: 100%;
+    transform: translateX(-100%) scaleX(0.6);
   }
-  60% {
-    left: 107%;
-    right: -8%;
-  }
-  100% {
-    left: 107%;
-    right: -8%;
+  60%, 100% {
+    transform: translateX(107%) scaleX(0.15);
   }
 }
 
 /* Dimension-matched Skeleton Shimmer */
 @keyframes google-shimmer {
   0% {
-    background-position: -200% 0;
+    transform: translateX(-100%);
   }
   100% {
-    background-position: 200% 0;
+    transform: translateX(100%);
   }
 }
 
 .google-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(60, 64, 67, 0.09);
+  contain: layout paint;
+}
+
+.google-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    rgba(60, 64, 67, 0.08) 0%,
-    rgba(60, 64, 67, 0.18) 50%,
-    rgba(60, 64, 67, 0.08) 100%
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
   );
-  background-size: 200% 100%;
-  animation: google-shimmer 1.8s infinite var(--ease-m3);
+  animation: google-shimmer 1.6s infinite var(--ease-m3);
+  will-change: transform;
 }
 
 html.dark .google-skeleton {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+html.dark .google-skeleton::after {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.12) 50%,
-    rgba(255, 255, 255, 0.04) 100%
+    transparent 0%,
+    rgba(255, 255, 255, 0.10) 50%,
+    transparent 100%
   );
-  background-size: 200% 100%;
-  animation: google-shimmer 1.8s infinite var(--ease-m3);
 }
 
 /* Staggered Shimmer Waves across Skeleton Cards */
-.skeleton-card:nth-child(1) .google-skeleton { animation-delay: 0ms; }
-.skeleton-card:nth-child(2) .google-skeleton { animation-delay: 90ms; }
-.skeleton-card:nth-child(3) .google-skeleton { animation-delay: 180ms; }
-.skeleton-card:nth-child(4) .google-skeleton { animation-delay: 270ms; }
-.skeleton-card:nth-child(5) .google-skeleton { animation-delay: 360ms; }
-.skeleton-card:nth-child(6) .google-skeleton { animation-delay: 450ms; }
+.skeleton-card:nth-child(1) .google-skeleton::after { animation-delay: 0ms; }
+.skeleton-card:nth-child(2) .google-skeleton::after { animation-delay: 90ms; }
+.skeleton-card:nth-child(3) .google-skeleton::after { animation-delay: 180ms; }
+.skeleton-card:nth-child(4) .google-skeleton::after { animation-delay: 270ms; }
+.skeleton-card:nth-child(5) .google-skeleton::after { animation-delay: 360ms; }
+.skeleton-card:nth-child(6) .google-skeleton::after { animation-delay: 450ms; }
 
 /* Pulsing Thinking Bubble for Active AI Synthesizing */
 @keyframes chat-bubble-pulse {
   0%, 100% {
-    border-color: rgba(109, 191, 170, 0.25);
-    box-shadow: 0 0 0 0 rgba(109, 191, 170, 0);
+    opacity: 0.2;
   }
   50% {
-    border-color: rgba(109, 191, 170, 0.65);
-    box-shadow: 0 0 20px -4px rgba(109, 191, 170, 0.25); /* design-ok: live synthesizing state glow */
+    opacity: 1;
   }
 }
 
 .chat-loader-bubble .m3-subcard {
+  position: relative;
   border: 1px solid rgba(109, 191, 170, 0.35);
+}
+
+.chat-loader-bubble .m3-subcard::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid rgba(109, 191, 170, 0.65);
+  box-shadow: 0 0 20px -4px rgba(109, 191, 170, 0.25); /* design-ok: live synthesizing state glow */
   animation: chat-bubble-pulse 2.2s infinite ease-in-out;
+  will-change: opacity;
 }
 
 /* Monospace font */
@@ -1166,7 +1183,7 @@ html.dark .m3-menu-item.active {
               opacity 220ms cubic-bezier(0.2, 0.75, 0.25, 1),
               transform 320ms cubic-bezier(0.2, 0.75, 0.25, 1),
               visibility 320ms cubic-bezier(0.2, 0.75, 0.25, 1);
-  will-change: width, opacity, transform;
+  contain: layout style;
 }
 
 @media (min-width: 1024px) {
@@ -1264,9 +1281,11 @@ html.dark .m3-menu-item.active {
 }
 
 .quota-meter-fill {
+  width: 100%;
   height: 100%;
   border-radius: 9999px;
-  transition: width 0.5s var(--ease-m3);
+  transform-origin: left center;
+  transition: transform 0.5s var(--ease-m3);
 }
 
 .quota-meter-fill.healthy {
@@ -1306,10 +1325,12 @@ html.dark .m3-menu-item.active {
 }
 
 .capacity-meter-fill {
+  width: 100%;
   height: 100%;
   border-radius: 9999px;
   background: linear-gradient(90deg, var(--google-blue), var(--google-green));
-  transition: width 0.6s var(--ease-m3);
+  transform-origin: left center;
+  transition: transform 0.6s var(--ease-m3);
 }
 
 .capacity-meter-fill.near-limit {

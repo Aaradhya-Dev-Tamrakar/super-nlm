@@ -217,7 +217,7 @@ export async function handleExecuteBatchShare() {
   const logsEl = document.getElementById('batch-share-logs');
 
   if (progSection) progSection.classList.remove('hidden');
-  if (progBar) progBar.style.width = '30%';
+  if (progBar) progBar.style.transform = 'scaleX(0.3)';
   if (progCounter) progCounter.textContent = `0 / ${notebookIds.length * targetProfileIds.length}`;
   if (logsEl) {
     logsEl.innerHTML = `<div>[Init] Preparing batch share for ${notebookIds.length} notebook(s) to ${targetProfileIds.length} account(s) with role: ${role.toUpperCase()}...</div>`;
@@ -241,7 +241,7 @@ export async function handleExecuteBatchShare() {
     }
 
     const data = await res.json();
-    if (progBar) progBar.style.width = '100%';
+    if (progBar) progBar.style.transform = 'scaleX(1)';
     if (progCounter) progCounter.textContent = `${data.totalOperations || 0} / ${data.totalOperations || 0}`;
 
     if (logsEl) {
@@ -279,7 +279,7 @@ export async function handleExecuteBatchShare() {
 
   } catch (err) {
     console.error('Batch share failed:', err);
-    if (progBar) progBar.style.width = '100%';
+    if (progBar) progBar.style.transform = 'scaleX(1)';
     if (logsEl) {
       logsEl.innerHTML += `<div class="text-[var(--google-red)]"><span class="font-mono">[FAIL]</span> Error: ${escapeHtml(err.message)}</div>`;
     }
