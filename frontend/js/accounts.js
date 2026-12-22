@@ -707,7 +707,7 @@ export function renderAccountsModalList() {
     btn.addEventListener('click', () => handleSetPro(btn.getAttribute('data-profile-id')));
   });
   container.querySelectorAll('.btn-account-delete').forEach(btn => {
-    btn.addEventListener('click', () => handleDeleteAccount(btn.getAttribute('data-profile-id')));
+    btn.addEventListener('click', () => handleDeleteAccount(btn.getAttribute('data-profile-id'), btn));
   });
 
   if (window.lucide) lucide.createIcons();
@@ -1020,32 +1020,44 @@ export async function handleSetPro(profileId) {
   }
 }
 
-export async function handleDeleteAccount(profileId) {
-  if (!confirm(`Are you sure you want to remove profile '${profileId}'? This will unshare fleet notebooks from this account and remove its cached data.`)) return;
+export async function handleDeleteAccount(profileId, triggerBtn = null) {
+  if (!confirm(`Are you sure you want to remove profile '${profileId}'? Fleet notebooks will be unshared in the background and its cached data will be removed.`)) return;
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.classList.add('opacity-50', 'pointer-events-none');
+  }
   try {
-    const res = await apiFetch(`/api/profiles/${encodeURIComponent(profileId)}`, { method: 'DELETE' });
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      const summary = data.unshareSummary || {};
-      await loadProfiles();
-      await loadNotebooks();
-      renderAccountsModalList();
-      if (summary.failed > 0) {
-        showToast(
-          `Profile '${profileId}' removed (unshared ${summary.unshared || 0}, failed ${summary.failed})`,
-          'warn'
-        );
-      } else if (summary.unshared > 0) {
-        showToast(
-          `Profile '${profileId}' removed and unshared from ${summary.unshared} notebook(s)`,
-          'info'
-        );
-      } else {
-        showToast(`Profile '${profileId}' removed`, 'info');
-      }
+    const res = await apiFetch('/api/profiles/batch-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        profileIds: [profileId],
+        unshare: true,
+        backgroundUnshare: true,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || `Failed to remove profile (${res.status})`);
+    }
+    selectedAccountIds.delete(profileId);
+    await loadProfiles();
+    await loadNotebooks();
+    renderAccountsModalList();
+    renderAccountPills();
+    renderNotebooksGrid();
+    if (data.unshareStatus === 'running') {
+      showToast(`Profile '${profileId}' removed; unsharing in background`, 'info');
+    } else {
+      showToast(`Profile '${profileId}' removed`, 'info');
     }
   } catch (err) {
     showToast('Error: ' + err.message, 'error');
+  } finally {
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.classList.remove('opacity-50', 'pointer-events-none');
+    }
   }
 }
 
