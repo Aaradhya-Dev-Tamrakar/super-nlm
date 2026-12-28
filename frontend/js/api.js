@@ -235,9 +235,13 @@ export async function handleSyncAll() {
 
     const elapsed = ((performance.now() - startTime) / 1000).toFixed(1);
     const expiredProfiles = state.profiles.filter(p => p.status === 'expired');
+    const errorProfiles = state.profiles.filter(p => p.status === 'error');
     if (expiredProfiles.length > 0) {
       const names = expiredProfiles.map(p => p.displayName || p.id).join(', ');
       showToast(`Sync notice: Auth expired for ${names}. Re-login required.`, 'error', 8000);
+    } else if (errorProfiles.length > 0) {
+      const names = errorProfiles.map(p => `${p.displayName || p.id} (${p.errorKind || 'error'})`).join(', ');
+      showToast(`Sync notice: Non-auth error for ${names}. Logins not marked expired.`, 'error', 8000);
     } else {
       showToast(`Synced ${synced.length} notebooks across ${state.profiles.length} accounts (${elapsed}s)`, 'success');
     }
