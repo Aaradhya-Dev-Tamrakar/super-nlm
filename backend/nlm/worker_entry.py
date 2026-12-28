@@ -55,7 +55,111 @@ def _evict_client(profile_id: str) -> None:
         _close_client(entry[2])
 
 
-def _get_client(profile_id: str) -> NotebookLMClient:
+def _build_client(profile_id: str, profile: Any) -> NotebookLMClient:
+    """Build a NotebookLMClient with full profile metadata so base_host and token persistence match CLI."""
+    return NotebookLMClient(
+        cookies=profile.cookies,
+        csrf_token=profile.csrf_token or "",
+        session_id=profile.session_id or "",
+        build_label=getattr(profile, "build_label", None) or "",
+        base_host=getattr(profile, "base_host", None) or "",
+        profile_name=profile_id,
+    )
+
+
+def _summarize_error_line(err_text: str, max_len: int = 240) -> str:
+    lines = [ln.strip() for ln in (err_text or "").splitlines() if ln.strip()]
+    if not lines:
+        return "Unknown error"
+    summary = lines[-1] if ("traceback" in (err_text or "").lower() or len(lines) > 1) else lines[0]
+    return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+
+
+def _classify_error_kind(err_text: str, *, missing_profile: bool = False) -> str:
+    if missing_profile:
+        return "missing_profile"
+    lower = (err_text or "").lower()
+    if any(
+        n in lower
+        for n in (
+            "profile not found",
+            "not logged in",
+            "no credentials",
+            "no_tokens",
+            "not_configured",
+            "create a profile",
+        )
+    ):
+        return "missing_profile"
+    if any(
+        n in lower
+        for n in (
+            "importerror",
+            "modulenotfounderror",
+            "syntaxerror",
+            "nameerror",
+            "annotated_types",
+            "no module named",
+            "cannot import name",
+            "traceback (most recent call last)",
+        )
+    ):
+        return "runtime_error"
+    if any(
+        n in lower
+        for n in (
+            "network_error",
+            "timed out",
+            "timeout",
+            "connection reset",
+            "connection refused",
+            "connectionerror",
+            "connecterror",
+            "readerror",
+            "unreachable",
+            "name or service not known",
+            "getaddrinfo failed",
+            "ssl",
+            "tls",
+            "dns",
+        )
+    ):
+        return "network_error"
+    if any(n in lower for n in ("429", "rate limit", "rate_limit", "too many requests", "resource_exhausted", "quota")):
+        return "rate_limited"
+    if any(n in lower for n in ("500", "502", "503", "504", "transient", "unavailable", "bad gateway")):
+        return "transient_error"
+    if any(
+        n in lower
+        for n in (
+            "auth_expired",
+            "authentication expired",
+            "credentials have expired",
+            "clientauthenticationerror",
+            "authenticationerror",
+            "unauthenticated",
+            "permission_denied",
+            "401",
+            "403",
+            "relogin",
+            "re-authenticate",
+            "invalid session",
+            "session expired",
+            "login required",
+            "rpcerror(16)",
+            "rpcerror(7)",
+        )
+    ):
+        return "auth_expired"
+    return "unknown"
+
+
+def _is_recoverable_rpc_error(exc: Exception) -> bool:
+    kind = _classify_error_kind(f"{type(exc).__name__}: {exc}")
+    return kind in ("auth_expired", "transient_error", "network_error")
+
+
+def _get_client(profile_id: str, *, force_fresh: bool = False) -> NotebookLMClient:
     am = AuthManager(profile_id)
     if not am.profile_exists():
         _evict_client(profile_id)
@@ -68,21 +172,34 @@ def _get_client(profile_id: str) -> NotebookLMClient:
         cached = _CLIENT_CACHE.get(profile_id)
         if cached is not None:
             cached_mtime, created_mono, cached_client = cached
-            if cached_mtime == mtime and (now_mono - created_mono) < _CLIENT_TTL_SEC:
+            if not force_fresh and cached_mtime == mtime and (now_mono - created_mono) < _CLIENT_TTL_SEC:
                 return cached_client
             _CLIENT_CACHE.pop(profile_id, None)
             expired_client = cached_client
     _close_client(expired_client)
 
     profile = am.load_profile(force_reload=True)
-    client = NotebookLMClient(
-        cookies=profile.cookies,
-        csrf_token=profile.csrf_token,
-        session_id=profile.session_id,
-    )
+    client = _build_client(profile_id, profile)
     with _CLIENT_LOCK:
         _CLIENT_CACHE[profile_id] = (mtime, time.monotonic(), client)
     return client
+
+
+def _call_with_recovery(profile_id: str, op_fn):
+    """Execute a client RPC op, evicting and rebuilding with fresh metadata once on recoverable errors."""
+    try:
+        client = _get_client(profile_id)
+        return op_fn(client)
+    except Exception as first_exc:
+        _evict_client(profile_id)
+        if not _is_recoverable_rpc_error(first_exc):
+            raise
+        try:
+            fresh_client = _get_client(profile_id, force_fresh=True)
+            return op_fn(fresh_client)
+        except Exception:
+            _evict_client(profile_id)
+            raise
 
 
 def _read_profile_email(profile_id: str) -> str:
@@ -114,32 +231,85 @@ def _op_check_auth(params: dict[str, Any]) -> dict[str, Any]:
         _evict_client(profile_id)
         return {
             "valid": False,
+            "recovered": False,
             "missing_profile": True,
+            "error_kind": "missing_profile",
             "reason": f"Profile not found: {profile_id}",
             "email": "",
+            "details": {},
         }
 
     result = am.check_validity(live=True, timeout=timeout)
-    if not result.valid:
-        _evict_client(profile_id)
-    email = _read_profile_email(profile_id)
+    if result.valid:
+        email = _read_profile_email(profile_id)
+        return {
+            "valid": True,
+            "recovered": False,
+            "missing_profile": False,
+            "error_kind": "ok",
+            "reason": None,
+            "email": email,
+            "details": result.details if isinstance(result.details, dict) else {},
+        }
+
+    # Initial probe failed: evict any stale cached client before deciding.
+    _evict_client(profile_id)
+    raw_reason = str(result.reason or "")
+    if raw_reason == "no_tokens":
+        return {
+            "valid": False,
+            "recovered": False,
+            "missing_profile": True,
+            "error_kind": "missing_profile",
+            "reason": "No saved credentials found",
+            "email": _read_profile_email(profile_id),
+            "details": result.details if isinstance(result.details, dict) else {},
+        }
+
+    # Self-recovery: when cookies are still valid, Google can rotate CSRF/session
+    # tokens so the homepage probe falsely reports expired. A live RPC call via
+    # NotebookLMClient refreshes and persists tokens automatically.
+    try:
+        from notebooklm_tools.services.auth import confirm_auth_via_api
+
+        ok, api_err = confirm_auth_via_api(profile=profile_id)
+        if ok:
+            email = _read_profile_email(profile_id)
+            return {
+                "valid": True,
+                "recovered": True,
+                "missing_profile": False,
+                "error_kind": "ok",
+                "reason": None,
+                "email": email,
+                "details": {
+                    "initial_probe_reason": raw_reason or "expired",
+                    "recovery": "confirm_auth_via_api",
+                },
+            }
+        final_err = str(api_err or raw_reason or "Authentication check failed")
+    except Exception as rec_exc:
+        final_err = f"{type(rec_exc).__name__}: {rec_exc}"
+
+    error_kind = _classify_error_kind(final_err)
     return {
-        "valid": bool(result.valid),
-        "missing_profile": False,
-        "reason": str(result.reason) if result.reason else None,
-        "email": email,
-        "details": result.details if isinstance(result.details, dict) else {},
+        "valid": False,
+        "recovered": False,
+        "missing_profile": error_kind == "missing_profile",
+        "error_kind": error_kind,
+        "reason": _summarize_error_line(final_err),
+        "email": _read_profile_email(profile_id),
+        "details": {
+            "initial_probe_reason": raw_reason or None,
+            "recovery_error": final_err,
+            **(result.details if isinstance(result.details, dict) else {}),
+        },
     }
 
 
 def _op_list_notebooks(params: dict[str, Any]) -> list[dict[str, Any]]:
     profile_id = str(params["profile_id"])
-    try:
-        client = _get_client(profile_id)
-        notebooks = client.list_notebooks()
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    notebooks = _call_with_recovery(profile_id, lambda client: client.list_notebooks())
 
     serialized: list[dict[str, Any]] = []
     for nb in notebooks:
@@ -166,42 +336,30 @@ def _op_query_notebook(params: dict[str, Any]) -> dict[str, Any] | None:
     timeout = float(params.get("timeout", 120.0))
     new_conversation = bool(params.get("new_conversation", False))
 
-    try:
-        client = _get_client(profile_id)
-        return client.query(
+    return _call_with_recovery(
+        profile_id,
+        lambda client: client.query(
             notebook_id=notebook_id,
             query_text=query_text,
             source_ids=source_ids,
             conversation_id=conversation_id,
             timeout=timeout,
             new_conversation=new_conversation,
-        )
-    except Exception:
-        _evict_client(profile_id)
-        raise
+        ),
+    )
 
 
 def _op_studio_status(params: dict[str, Any]) -> list[dict[str, Any]]:
     profile_id = str(params["profile_id"])
     notebook_id = str(params["notebook_id"])
-    try:
-        client = _get_client(profile_id)
-        res = client.get_studio_status(notebook_id)
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    res = _call_with_recovery(profile_id, lambda client: client.get_studio_status(notebook_id))
     return res if isinstance(res, list) else []
 
 
 def _op_share_status(params: dict[str, Any]) -> dict[str, Any]:
     profile_id = str(params["profile_id"])
     notebook_id = str(params["notebook_id"])
-    try:
-        client = _get_client(profile_id)
-        status = client.get_share_status(notebook_id)
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    status = _call_with_recovery(profile_id, lambda client: client.get_share_status(notebook_id))
 
     raw_collabs = getattr(status, "collaborators", None) or []
     collaborators = [
@@ -225,36 +383,21 @@ def _op_share_invite(params: dict[str, Any]) -> bool:
     notebook_id = str(params["notebook_id"])
     email = str(params["email"])
     role = str(params.get("role", "editor"))
-    try:
-        client = _get_client(profile_id)
-        return bool(client.add_collaborator(notebook_id, email, role=role))
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    return bool(_call_with_recovery(profile_id, lambda client: client.add_collaborator(notebook_id, email, role=role)))
 
 
 def _op_get_usage(params: dict[str, Any]) -> dict[str, Any]:
     from notebooklm_tools.services import usage as usage_service
 
     profile_id = str(params["profile_id"])
-    try:
-        client = _get_client(profile_id)
-        res = usage_service.get_usage(client)
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    res = _call_with_recovery(profile_id, usage_service.get_usage)
     return res if isinstance(res, dict) else {"windows": [], "tier": ""}
 
 
 def _op_source_list(params: dict[str, Any]) -> list[dict[str, Any]]:
     profile_id = str(params["profile_id"])
     notebook_id = str(params["notebook_id"])
-    try:
-        client = _get_client(profile_id)
-        res = client.get_notebook_sources_with_types(notebook_id)
-    except Exception:
-        _evict_client(profile_id)
-        raise
+    res = _call_with_recovery(profile_id, lambda client: client.get_notebook_sources_with_types(notebook_id))
     return res if isinstance(res, list) else []
 
 

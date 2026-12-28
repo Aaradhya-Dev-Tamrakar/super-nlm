@@ -16,51 +16,78 @@ export function registerAccountHooks(hooks) {
   accountHooks = { ...accountHooks, ...hooks };
 }
 
+const ERROR_KIND_LABELS = {
+  runtime_error: 'RUNTIME ERROR',
+  network_error: 'NETWORK ERROR',
+  rate_limited: 'RATE LIMITED',
+  transient_error: 'TEMP ERROR',
+  unknown: 'SYNC ERROR',
+};
+
+function getErrorKindLabel(profile) {
+  return ERROR_KIND_LABELS[profile?.errorKind] || 'SYNC ERROR';
+}
+
 export function renderAuthAlertBanner() {
   const container = document.getElementById('auth-alert-container');
   if (!container) return;
 
   const expiredProfiles = state.profiles.filter(p => p.status === 'expired');
+  const errorProfiles = state.profiles.filter(p => p.status === 'error');
 
-  if (expiredProfiles.length === 0) {
+  if (expiredProfiles.length === 0 && errorProfiles.length === 0) {
     container.classList.add('hidden');
     container.innerHTML = '';
     return;
   }
 
-  const isMany = expiredProfiles.length > 2;
-  const previewNames = expiredProfiles
+  const isOnlyError = expiredProfiles.length === 0 && errorProfiles.length > 0;
+  const activeProfiles = isOnlyError ? errorProfiles : expiredProfiles;
+  const isMany = activeProfiles.length > 2;
+  const previewNames = activeProfiles
     .slice(0, 3)
     .map(p => escapeHtml(p.displayName || p.id))
     .join(', ');
-  const summaryNames = expiredProfiles.length > 3
-    ? `${previewNames} and +${expiredProfiles.length - 3} more`
+  const summaryNames = activeProfiles.length > 3
+    ? `${previewNames} and +${activeProfiles.length - 3} more`
     : previewNames;
   const inlineButtons = expiredProfiles.slice(0, 2);
+
+  const headingText = isOnlyError
+    ? `Sync / Runtime Issue (Not Expired)`
+    : `Google Session Expired`;
+  const pillText = isOnlyError
+    ? `${errorProfiles.length} ${errorProfiles.length === 1 ? 'Account' : 'Accounts'} • ${getErrorKindLabel(errorProfiles[0])}`
+    : `${expiredProfiles.length} ${expiredProfiles.length === 1 ? 'Account' : 'Accounts'} Need Relogin${errorProfiles.length > 0 ? ` (+${errorProfiles.length} Error)` : ''}`;
+  const descriptionHtml = isOnlyError
+    ? `Credentials were not marked expired. <strong class="text-[var(--google-yellow)]">${summaryNames}</strong> hit a recoverable or diagnostic error.`
+    : `Notebooks from <strong class="text-[var(--google-red)]">${summaryNames}</strong> cannot be displayed or queried until re-authenticated.${errorProfiles.length > 0 ? ` (${errorProfiles.length} other account(s) have non-auth sync errors.)` : ''}`;
+  const accentVar = isOnlyError ? '--google-yellow' : '--google-red';
+  const accentContainerVar = isOnlyError ? '--google-yellow-container' : '--google-red-container';
 
   container.classList.remove('hidden');
   container.innerHTML = `
     <div class="auth-alert-banner p-4 relative overflow-hidden animate-m3-enter">
       <div class="flex ${isMany ? 'flex-col gap-3' : 'flex-col md:flex-row items-start md:items-center justify-between gap-3'}">
         <div class="flex items-start gap-3 flex-1 min-w-0">
-          <div class="p-2.5 rounded-2xl bg-[var(--google-red-container)] text-[var(--google-red)] shrink-0 mt-0.5 md:mt-0 shadow-sm">
-            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          <div class="p-2.5 rounded-2xl bg-[var(${accentContainerVar})] text-[var(${accentVar})] shrink-0 mt-0.5 md:mt-0 shadow-sm">
+            <i data-lucide="${isOnlyError ? 'wrench' : 'alert-triangle'}" class="w-5 h-5"></i>
           </div>
           <div class="flex-1 min-w-0 space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--google-red)] flex items-center gap-1.5">
-                <span>Google Session Expired</span>
-                <span class="px-2 py-0.2 rounded-full bg-[var(--google-red-container)] text-[var(--google-red-on-container)] font-mono text-[10px]">
-                  ${expiredProfiles.length} ${expiredProfiles.length === 1 ? 'Account' : 'Accounts'} Need Relogin
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(${accentVar})] flex items-center gap-1.5">
+                <span>${headingText}</span>
+                <span class="px-2 py-0.2 rounded-full bg-[var(${accentContainerVar})] text-[var(${accentVar})] font-mono text-[10px]">
+                  ${pillText}
                 </span>
               </h3>
             </div>
             <p class="text-xs text-[var(--m3-on-surface)] leading-relaxed">
-              Notebooks from <strong class="text-[var(--google-red)]">${summaryNames}</strong> cannot be displayed or queried until re-authenticated.
+              ${descriptionHtml}
             </p>
-            ${expiredProfiles.some(p => p.lastError) ? `
-              <p class="text-[11px] font-mono text-[var(--m3-on-surface-subtle)] bg-[var(--m3-surface-container-low)] px-2.5 py-1 rounded-lg border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] truncate max-w-2xl" title="${escapeHtml(expiredProfiles.slice(0, 5).map(p => `${p.displayName}: ${p.lastError || ''}`).join(' | '))}">
-                Error: ${escapeHtml(expiredProfiles.slice(0, 2).map(p => `${p.displayName}: ${(p.lastError || 'Session expired').split('\n')[0]}`).join(' • '))}${expiredProfiles.length > 2 ? ` (+${expiredProfiles.length - 2} more)` : ''}
+            ${activeProfiles.some(p => p.lastError) ? `
+              <p class="text-[11px] font-mono text-[var(--m3-on-surface-subtle)] bg-[var(--m3-surface-container-low)] px-2.5 py-1 rounded-lg border border-[color-mix(in_srgb,var(--m3-outline-variant)_60%,transparent)] truncate max-w-2xl" title="${escapeHtml(activeProfiles.slice(0, 5).map(p => `${p.displayName} [${p.errorKind || p.status}]: ${p.lastError || ''}`).join(' | '))}">
+                Error: ${escapeHtml(activeProfiles.slice(0, 2).map(p => `${p.displayName}: ${(p.lastError || 'Check failed').split('\n')[0]}`).join(' • '))}${activeProfiles.length > 2 ? ` (+${activeProfiles.length - 2} more)` : ''}
               </p>
             ` : ''}
           </div>
@@ -82,11 +109,11 @@ export function renderAuthAlertBanner() {
             <button
               type="button"
               id="btn-manage-expired-accounts"
-              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(--google-red)] hover:bg-[color-mix(in_srgb,var(--google-red)_90%,transparent)] text-white shadow-sm cursor-pointer"
-              title="Review all ${expiredProfiles.length} accounts needing login"
+              class="google-btn-primary px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 bg-[var(${accentVar})] hover:bg-[color-mix(in_srgb,var(${accentVar})_90%,transparent)] text-white shadow-sm cursor-pointer"
+              title="Review all ${activeProfiles.length} accounts needing attention"
             >
               <i data-lucide="users" class="w-3.5 h-3.5"></i>
-              <span>Manage Expired (${expiredProfiles.length})</span>
+              <span>${isOnlyError ? `Inspect Errors (${errorProfiles.length})` : `Manage Expired (${expiredProfiles.length})`}</span>
             </button>
           ` : ''}
           <button
@@ -357,13 +384,17 @@ export function renderAccountsModalList() {
     }
 
     const isExpired = p.status === 'expired';
+    const isError = p.status === 'error';
     const isNotLoggedIn = p.status === 'not_logged_in';
     const isChecking = p.status === 'checking';
     const isSelected = selectedAccountIds.has(p.id);
+    const errorLabel = isError ? getErrorKindLabel(p) : '';
 
     return `
       <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-2xl m3-subcard transition-all gap-3 ${
-        isExpired ? 'border-2 border-[color-mix(in_srgb,var(--google-red)_50%,transparent)] bg-[color-mix(in_srgb,var(--google-red-container)_10%,transparent)] shadow-sm' : 'hover:border-[var(--m3-outline)]'
+        isExpired ? 'border-2 border-[color-mix(in_srgb,var(--google-red)_50%,transparent)] bg-[color-mix(in_srgb,var(--google-red-container)_10%,transparent)] shadow-sm' : (
+          isError ? 'border-2 border-[color-mix(in_srgb,var(--google-yellow)_45%,transparent)] bg-[color-mix(in_srgb,var(--google-yellow-container)_10%,transparent)] shadow-sm' : 'hover:border-[var(--m3-outline)]'
+        )
       } ${isSelected ? 'ring-1 ring-[var(--google-blue)]' : ''}">
         <div class="flex items-start sm:items-center gap-3 min-w-0">
           <input
@@ -380,11 +411,15 @@ export function renderAccountsModalList() {
           `}
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-semibold text-[var(--m3-on-surface)] tracking-normal ${isExpired ? 'text-[var(--google-red)] font-bold' : ''}">${escapeHtml(p.displayName)}</span>
+              <span class="text-xs font-semibold text-[var(--m3-on-surface)] tracking-normal ${isExpired ? 'text-[var(--google-red)] font-bold' : (isError ? 'text-[var(--google-yellow)] font-bold' : '')}">${escapeHtml(p.displayName)}</span>
               <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-subtle)] border border-[var(--m3-outline-variant)]">${escapeHtml(p.id)}</span>
               ${isExpired ? `
                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--google-red-container)] text-[var(--google-red)] border border-[color-mix(in_srgb,var(--google-red)_30%,transparent)] flex items-center gap-1">
                   <i data-lucide="alert-triangle" class="w-2.5 h-2.5"></i> AUTH EXPIRED
+                </span>
+              ` : (isError ? `
+                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--google-yellow-container)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_35%,transparent)] flex items-center gap-1">
+                  <i data-lucide="wrench" class="w-2.5 h-2.5"></i> ${escapeHtml(errorLabel)}
                 </span>
               ` : (isChecking ? `
                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-blue-container)_60%,transparent)] text-[var(--google-blue)] border border-[color-mix(in_srgb,var(--google-blue)_30%,transparent)] flex items-center gap-1">
@@ -394,7 +429,7 @@ export function renderAccountsModalList() {
                 <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[var(--m3-surface-container-high)] text-[var(--m3-on-surface-subtle)] border border-[var(--m3-outline-variant)] flex items-center gap-1">
                   NOT LOGGED IN
                 </span>
-              ` : ''))}
+              ` : '')))}
               ${isPro ? `
                 <span class="text-[9px] font-medium px-2 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--google-yellow-container)_50%,transparent)] text-[var(--google-yellow)] border border-[color-mix(in_srgb,var(--google-yellow)_30%,transparent)] flex items-center gap-1">
                   <i data-lucide="sparkles" class="w-2.5 h-2.5"></i> DEFAULT PRO
@@ -411,8 +446,8 @@ export function renderAccountsModalList() {
               ` : ''}
             </div>
             <p class="text-[11px] text-[var(--m3-on-surface-subtle)] font-mono mt-0.5 truncate">${escapeHtml(p.email || 'No email reported yet')}</p>
-            ${isExpired && p.lastError ? `
-              <p class="text-[10px] text-[var(--google-red)] font-mono mt-1 bg-[var(--m3-surface-container)] px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--google-red)_20%,transparent)] truncate max-w-sm" title="${escapeHtml(p.lastError)}">
+            ${(isExpired || isError) && p.lastError ? `
+              <p class="text-[10px] ${isExpired ? 'text-[var(--google-red)] border-[color-mix(in_srgb,var(--google-red)_20%,transparent)]' : 'text-[var(--google-yellow)] border-[color-mix(in_srgb,var(--google-yellow)_25%,transparent)]'} font-mono mt-1 bg-[var(--m3-surface-container)] px-2 py-0.5 rounded border truncate max-w-sm" title="${escapeHtml(p.lastError)}">
                 ${escapeHtml(p.lastError)}
               </p>
             ` : ''}
@@ -877,7 +912,7 @@ export async function applyPostLoginRefresh(profileId, { notify = true } = {}) {
 export async function reconcileProfilesOnFocus(force = false) {
   if (_reconcileInFlight) return;
   if (!force && _activeAuthPollers.size > 0) return;
-  const hasPending = state.profiles.some(p => ['checking', 'expired', 'not_logged_in'].includes(p.status));
+  const hasPending = state.profiles.some(p => ['checking', 'expired', 'error', 'not_logged_in'].includes(p.status));
   const cooldownMs = hasPending ? 5000 : 15000;
   const now = Date.now();
   if (!force && (now - _lastReconcileAt) < cooldownMs) return;

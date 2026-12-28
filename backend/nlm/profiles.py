@@ -185,9 +185,112 @@ def _is_missing_profile_error(err_text: str) -> bool:
             "profile not found",
             "not logged in",
             "no credentials",
+            "no_tokens",
+            "not_configured",
             "create a profile",
         )
     )
+
+
+def summarize_error_line(err_text: str, max_len: int = 240) -> str:
+    """Extract the concise root-cause line from a CLI/worker error or multi-line traceback."""
+    lines = [ln.strip() for ln in (err_text or "").splitlines() if ln.strip()]
+    if not lines:
+        return "Unknown error"
+    lower = (err_text or "").lower()
+    summary = lines[-1] if "traceback" in lower or len(lines) > 1 else lines[0]
+    return summary if len(summary) <= max_len else summary[: max_len - 3] + "..."
+
+
+def classify_profile_error(
+    err_text: str,
+    *,
+    missing_profile: bool = False,
+    explicit_kind: str | None = None,
+) -> tuple[str, str, str]:
+    """Classify a profile auth/sync error into (status, error_kind, summary).
+
+    Ensures runtime crashes (e.g. ImportError), network errors, rate limits, and
+    transient failures are never misclassified as 'expired' (which could mislead
+    users into re-authenticating or clicking 'Remove All Expired').
+    """
+    summary = summarize_error_line(err_text)
+    if missing_profile or explicit_kind == "missing_profile" or _is_missing_profile_error(err_text):
+        return "not_logged_in", "missing_profile", summary
+
+    valid_kinds = {
+        "runtime_error": "error",
+        "network_error": "error",
+        "rate_limited": "error",
+        "transient_error": "error",
+        "auth_expired": "expired",
+        "unknown": "error",
+    }
+    if explicit_kind in valid_kinds:
+        return valid_kinds[explicit_kind], explicit_kind, summary
+
+    lower = (err_text or "").lower()
+    if any(
+        n in lower
+        for n in (
+            "importerror",
+            "modulenotfounderror",
+            "syntaxerror",
+            "nameerror",
+            "annotated_types",
+            "no module named",
+            "cannot import name",
+            "traceback (most recent call last)",
+        )
+    ):
+        return "error", "runtime_error", summary
+    if any(
+        n in lower
+        for n in (
+            "network_error",
+            "timed out",
+            "timeout",
+            "connection reset",
+            "connection refused",
+            "connectionerror",
+            "connecterror",
+            "readerror",
+            "unreachable",
+            "name or service not known",
+            "getaddrinfo failed",
+            "ssl",
+            "tls",
+            "dns",
+        )
+    ):
+        return "error", "network_error", summary
+    if any(n in lower for n in ("429", "rate limit", "rate_limit", "too many requests", "resource_exhausted", "quota")):
+        return "error", "rate_limited", summary
+    if any(n in lower for n in ("500", "502", "503", "504", "transient", "unavailable", "bad gateway")):
+        return "error", "transient_error", summary
+    if any(
+        n in lower
+        for n in (
+            "auth_expired",
+            "authentication expired",
+            "credentials have expired",
+            "clientauthenticationerror",
+            "authenticationerror",
+            "unauthenticated",
+            "permission_denied",
+            "401",
+            "403",
+            "relogin",
+            "re-authenticate",
+            "invalid session",
+            "session expired",
+            "login required",
+            "rpcerror(16)",
+            "rpcerror(7)",
+        )
+    ):
+        return "expired", "auth_expired", summary
+    return "error", "unknown", summary
 
 
 async def fetch_all_notebooks_concurrently(
@@ -224,6 +327,7 @@ async def fetch_all_notebooks_concurrently(
             profile.status = "connected"
             profile.notebookCount = len(res)
             profile.lastError = None
+            profile.errorKind = None
         else:
             err_str = str(res).strip()
             if err_str.startswith("Failed to fetch notebooks for profile"):
@@ -237,12 +341,10 @@ async def fetch_all_notebooks_concurrently(
             else:
                 profile_counts[profile.id] = 0
                 profile.notebookCount = 0
-            if _is_missing_profile_error(err_str):
-                profile.status = "not_logged_in"
-                profile.lastError = None
-            else:
-                profile.status = "expired"
-                profile.lastError = err_str or "Authentication expired or session invalid"
+            status, error_kind, summary = classify_profile_error(err_str)
+            profile.status = status
+            profile.errorKind = error_kind
+            profile.lastError = None if status == "not_logged_in" else summary
 
     all_notebooks.sort(key=lambda n: n.updated_at or "", reverse=True)
     return {
@@ -251,11 +353,25 @@ async def fetch_all_notebooks_concurrently(
     }
 
 
+def _status_message(status: str, error_kind: str) -> str:
+    if status == "not_logged_in":
+        return "Account has not been signed in yet"
+    if status == "expired":
+        return "Authentication expired or relogin required"
+    labels = {
+        "runtime_error": "CLI/worker runtime error (not an expired login)",
+        "network_error": "Network or timeout error reaching NotebookLM (credentials may be valid)",
+        "rate_limited": "Rate limited or quota temporarily exceeded",
+        "transient_error": "Temporary NotebookLM backend error (retry shortly)",
+    }
+    return labels.get(error_kind, "Sync error (not confirmed as expired login)")
+
+
 async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) -> dict[str, Any]:
     """
-    Probes authentication status for a single profile.
+    Probes authentication status for a single profile with automatic token/session recovery.
     Uses the persistent notebooklm_tools worker when available, falling back to 'nlm login --check -p <id>'.
-    Updates profile status and returns diagnosis.
+    Updates profile status, errorKind, and concise root-cause lastError.
     """
     facade = _facade()
     if _should_use_worker(facade):
@@ -268,8 +384,12 @@ async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) 
             now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
             profile.lastAuthCheck = now_iso
             if worker_res.get("valid"):
+                recovered = bool(worker_res.get("recovered"))
                 profile.status = "connected"
                 profile.lastError = None
+                profile.errorKind = None
+                if recovered:
+                    profile.lastRecoveredAt = now_iso
                 mirror_nlm_auth_to_repo(profile.id)
                 parsed_email = str(worker_res.get("email") or "").strip()
                 if parsed_email and "@" in parsed_email:
@@ -278,28 +398,32 @@ async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) 
                     "profile_id": profile.id,
                     "status": "connected",
                     "is_valid": True,
-                    "message": "Authentication is valid",
+                    "recovered": recovered,
+                    "error_kind": "ok",
+                    "message": (
+                        "Recovered session automatically (refreshed stale tokens)"
+                        if recovered
+                        else "Authentication is valid"
+                    ),
                     "details": str(worker_res.get("details") or "valid"),
                 }
             err_msg = str(worker_res.get("reason") or "Authentication session expired or missing cookies")
-            if worker_res.get("missing_profile") or _is_missing_profile_error(err_msg):
-                profile.status = "not_logged_in"
-                profile.lastError = None
-                return {
-                    "profile_id": profile.id,
-                    "status": "not_logged_in",
-                    "is_valid": False,
-                    "message": "Account has not been signed in yet",
-                    "details": err_msg,
-                }
-            profile.status = "expired"
-            profile.lastError = err_msg
+            status, error_kind, summary = classify_profile_error(
+                err_msg,
+                missing_profile=bool(worker_res.get("missing_profile")),
+                explicit_kind=worker_res.get("error_kind"),
+            )
+            profile.status = status
+            profile.errorKind = error_kind
+            profile.lastError = None if status == "not_logged_in" else summary
             return {
                 "profile_id": profile.id,
-                "status": "expired",
+                "status": status,
                 "is_valid": False,
-                "message": "Authentication expired or relogin required",
-                "details": err_msg,
+                "recovered": False,
+                "error_kind": error_kind,
+                "message": _status_message(status, error_kind),
+                "details": summary,
             }
         except NlmWorkerError as exc:
             logger.debug("Worker check_auth failed for '%s', falling back to CLI: %s", profile.id, exc)
@@ -315,6 +439,7 @@ async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) 
     if is_valid:
         profile.status = "connected"
         profile.lastError = None
+        profile.errorKind = None
         mirror_nlm_auth_to_repo(profile.id)
         for line in out.splitlines():
             stripped = line.strip()
@@ -327,29 +452,25 @@ async def check_profile_auth_status(profile: AccountProfile, timeout: int = 20) 
             "profile_id": profile.id,
             "status": "connected",
             "is_valid": True,
+            "recovered": False,
+            "error_kind": "ok",
             "message": "Authentication is valid",
             "details": out,
         }
 
     err_msg = err or out or "Authentication session expired or missing cookies"
-    if _is_missing_profile_error(err_msg):
-        profile.status = "not_logged_in"
-        profile.lastError = None
-        return {
-            "profile_id": profile.id,
-            "status": "not_logged_in",
-            "is_valid": False,
-            "message": "Account has not been signed in yet",
-            "details": err_msg,
-        }
-    profile.status = "expired"
-    profile.lastError = err_msg
+    status, error_kind, summary = classify_profile_error(err_msg)
+    profile.status = status
+    profile.errorKind = error_kind
+    profile.lastError = None if status == "not_logged_in" else summary
     return {
         "profile_id": profile.id,
-        "status": "expired",
+        "status": status,
         "is_valid": False,
-        "message": "Authentication expired or relogin required",
-        "details": err_msg,
+        "recovered": False,
+        "error_kind": error_kind,
+        "message": _status_message(status, error_kind),
+        "details": summary,
     }
 
 

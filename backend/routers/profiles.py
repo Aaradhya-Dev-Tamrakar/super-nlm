@@ -417,23 +417,38 @@ async def get_profiles_health(_auth: bool = Depends(verify_api_access)):
     a = _app()
     profiles = await a.get_profiles()
     expired = [p for p in profiles if p.status in ("expired", "not_logged_in")]
+    errored = [p for p in profiles if p.status == "error"]
     connected = [p for p in profiles if p.status == "connected"]
 
     return {
-        "healthy": len(expired) == 0,
+        "healthy": len(expired) == 0 and len(errored) == 0,
         "totalProfiles": len(profiles),
         "connectedCount": len(connected),
         "expiredCount": len(expired),
+        "errorCount": len(errored),
         "expiredProfiles": [
             {
                 "id": p.id,
                 "displayName": p.displayName,
                 "email": p.email,
                 "status": p.status,
+                "errorKind": p.errorKind,
                 "lastError": p.lastError,
                 "lastAuthCheck": p.lastAuthCheck,
             }
             for p in expired
+        ],
+        "errorProfiles": [
+            {
+                "id": p.id,
+                "displayName": p.displayName,
+                "email": p.email,
+                "status": p.status,
+                "errorKind": p.errorKind,
+                "lastError": p.lastError,
+                "lastAuthCheck": p.lastAuthCheck,
+            }
+            for p in errored
         ],
         "profiles": profiles,
     }
@@ -460,7 +475,7 @@ async def reconcile_profiles(_auth: bool = Depends(verify_api_access)):
             p.email = cli_email
             p_changed = True
             local_changed = True
-        if p.status in ("checking", "expired", "not_logged_in"):
+        if p.status in ("checking", "expired", "error", "not_logged_in"):
             prev_status = p.status
             async with sem:
                 await a.check_profile_auth_status(p)

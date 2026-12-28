@@ -15,9 +15,11 @@ class AccountProfile(BaseModel):
     icon: str = Field(default="book-open", description="Lucide icon name")
     isDefaultPro: bool = Field(default=False, description="Whether this profile acts as the primary Pro AI engine")
     receiveAutoShare: bool = Field(default=True, description="Whether this profile automatically receives auto-shared study/course notebooks")
-    status: Literal["connected", "expired", "not_logged_in", "checking"] = "checking"
+    status: Literal["connected", "expired", "error", "not_logged_in", "checking"] = "checking"
     notebookCount: int = Field(default=0, description="Total notebooks found in this account")
-    lastError: str | None = Field(default=None, description="Last error encountered when syncing or querying this account")
+    lastError: str | None = Field(default=None, description="Concise root-cause error encountered when syncing or querying this account")
+    errorKind: str | None = Field(default=None, description="Structured failure classification: auth_expired, missing_profile, runtime_error, network_error, rate_limited, transient_error, unknown")
+    lastRecoveredAt: str | None = Field(default=None, description="ISO timestamp of last automatic session/token recovery")
     lastAuthCheck: str | None = Field(default=None, description="ISO timestamp of last authentication check")
 
 class ProfileCreateRequest(BaseModel):
